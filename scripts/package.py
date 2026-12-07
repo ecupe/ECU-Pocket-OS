@@ -109,8 +109,10 @@ def main() -> int:
     for name in DOC_DIR_FILES:
         if (ROOT / "docs" / name).is_file():
             shutil.copy2(ROOT / "docs" / name, OUT / "docs" / name)
-    shutil.copy2(ROOT / "scripts" / "launchers" / "ECU.cmd", OUT / "ECU.cmd")
-    shutil.copy2(ROOT / "scripts" / "launchers" / "ecu.sh", OUT / "ecu.sh")
+    # Normalise launcher line endings regardless of how git checked them out.
+    for name, eol in (("ECU.cmd", b"\r\n"), ("ecu.sh", b"\n")):
+        raw = (ROOT / "scripts" / "launchers" / name).read_bytes()
+        (OUT / name).write_bytes(eol.join(raw.replace(b"\r\n", b"\n").split(b"\n")))
     (OUT / "ecu.sh").chmod(0o755)
 
     (OUT / "ecu.portable").write_text(
