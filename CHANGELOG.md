@@ -5,6 +5,15 @@ All notable changes to ECU Pocket OS are recorded here ([Keep a Changelog](https
 ## [Unreleased]
 
 ### Added
+- **Hardware:** GPU, battery and USB devices in `ecu hardware` and the System tab. USB devices
+  are listed but never opened, and serial numbers are not collected.
+- **Developer tools:** `ecu dev json|xml|regex|encode|decode` and `ecu files <folder>`, from the new
+  `ecu-dev` crate, plus a dashboard **Tools** tab with live base64/hex/URL/SHA-256 and a JSON check.
+- **Notes on the drive:** `ecu notes list|new|show|edit|append|search|rm|export|import` (Markdown
+  files in `data/notes`), a read-only **Notes** tab, and a browser **Notes** panel that imports and
+  exports the same file.
+- **Home lab:** `ecu home add|list|show|rm|ssh|open|check` with profiles in `data/homelab.toml`.
+  Secrets are refused. `ssh`, `open` and `check` require the `network.enabled` opt-in.
 - **ECU shell.** Double-clicking `ECU.cmd` (Windows) or `ECU.command` (macOS) opens the dashboard,
   and pressing `q` drops you to an `ECU` prompt instead of closing the window. `ecu` is on the PATH
   of that window only, and normal system commands work too. `shell/env.sh` does the same for any

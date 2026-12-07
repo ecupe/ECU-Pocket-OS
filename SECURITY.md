@@ -11,6 +11,13 @@ director, and do not open public issues for security problems.
   destinations the user names. `ecu sec hosts` enforces its range policy inside `ecu-sec` itself,
   before any packet is sent: private/CGNAT/link-local/loopback by default, public only with
   `--allow-public`, multicast/reserved never, max a /16, max 256 probes in flight.
+- `ecu home` never stores secrets. `homelab.toml` refuses password, token and key fields, and
+  rejects key contents in place of a path. Every profile field is validated (no leading `-`, no
+  spaces or shell characters), and ssh is started with an argument list, not a shell, with the
+  destination after `--`. On Windows, ssh, Notepad and explorer are started by absolute path, so
+  copies planted on the drive are never run.
+- Notes and profiles are written with `create_new` or temp-file-and-rename, never through links. Note
+  ids are validated against path traversal, and import sanitises hostile ids.
 - `unsafe` is denied workspace-wide. The single exception is `crates/ecu-sec/src/sys/win.rs`,
   which wraps three iphlpapi calls (IcmpCreateFile, IcmpSendEcho, IcmpCloseHandle) with a
   documented SAFETY argument for each block.

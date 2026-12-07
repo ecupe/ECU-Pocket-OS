@@ -16,9 +16,15 @@ ECU Pocket OS is designed for your own devices and systems. It is offline-first 
 - **No host writes.** ECU writes nothing outside its portable home.
 
 ## What ECU reads (read-only, only while running)
-OS name and version, kernel version, uptime, CPU model, core counts, frequency and usage, memory
-and swap usage, mounted volumes (mount point, file system, capacity and free space only, never
-their contents), and temperature sensors where the OS exposes them. These values are shown on
+- **System:** OS name and version, kernel version and uptime.
+- **CPU and memory:** CPU model, core counts, frequency and usage; memory and swap usage.
+- **Graphics:** GPU name and memory.
+- **Battery:** charge, state and time remaining.
+- **Disks:** mounted volumes, as mount point, file system, capacity and free space only, never their
+  contents.
+- **USB devices:** vendor/product IDs and names as the OS lists them. Devices are never opened, and
+  **serial numbers are not read**.
+- **Temperatures:** sensors where the OS exposes them. These values are shown on
 screen or printed when you ask (`--json`). They are not saved.
 
 `ecu hash` and the dashboard Hash tab read the file you choose in order to compute its checksum.
@@ -36,6 +42,8 @@ a link planted in `data/` cannot redirect writes elsewhere.
 | `data/config.toml` | First run in a portable home, and `ecu settings set` |
 | `data/logs/ecu.log` (+ `ecu.log.1`) | Each run, unless `log_level = "off"`. One line per command with the command name and, on failure, only an error category such as `io:NotFound`. Never file paths, contents or user names. |
 | `data/.ecu-write-probe` | Created and deleted at once to check writability |
+| `data/notes/*.md` (+ `notes/.trash/`) | When you create notes with `ecu notes`. Plain Markdown on the drive. Deleting moves a note to the trash folder. |
+| `data/homelab.toml` | When you save hosts with `ecu home add`: names, host names/IPs, user names, ports, dashboard URLs and SSH key **paths**. Passwords, tokens and key contents are refused. |
 
 In **ephemeral mode** (no portable home found) ECU writes nothing at all.
 
@@ -59,10 +67,17 @@ give it and listens for replies. Nothing else is sent.
 - **Nothing is stored about your network.** Results go to your terminal only. The log records the
   prefix length and counts (e.g. `prefix=/24 hosts=254 up=7`), never addresses.
 
+## Home lab commands (opt-in)
+`ecu home ssh` runs your system's OpenSSH client against a host you saved. Authentication is
+handled by ssh itself, using your keys or agent; ECU never sees a password. `ecu home open` hands the
+host's dashboard URL to your browser, and `ecu home check` makes TCP connections to its ssh, web and
+service ports. All three need `network.enabled = true`. The log records only counts, never host names.
+
 ## Browser dashboard
 `web/index.html` makes no network requests. A Content-Security-Policy restricts it to its own files.
-It stores nothing by default: no cookies, no `localStorage`. Files you pick for checksums are read
-locally by the browser and never uploaded.
+It stores nothing: no cookies, no `localStorage`. Files you pick for checksums or notes imports are
+read locally by the browser and never uploaded. The Notes panel keeps edits in the page until you
+export them, as a download you start.
 
 ## Exiting
 Press `q`, `Esc` or `Ctrl+C` in the dashboard. The terminal is restored and no process stays behind.

@@ -64,3 +64,24 @@ Requested by the project director, superseding the v0.1 "no network discovery" r
 - **tokio** (rt, time, sync, net, macros) is used only in ecu-sec. The CLI stays synchronous and calls
   `sweep_blocking`, which builds a private runtime per sweep.
 - **IPv6** sweeps are out of scope: a /64 cannot be enumerated.
+
+### D9: v1.1 features (2026-12-07)
+- **New dependencies, all permissive:**
+  - `starship-battery` (ISC; the maintained fork of `battery`)
+  - `nusb` (MIT/Apache; lists USB devices without opening them, pure Rust)
+  - `quick-xml` (MIT; never resolves external entities)
+  - `regex` (linear-time, no catastrophic backtracking)
+  - `base64`
+  - sysinfo's `gpu` feature
+
+  `serde_json` gains `preserve_order`, so `ecu dev json` keeps key order.
+- **Notes are plain Markdown files** in `data/notes`, readable without ECU. Deleting moves a note to
+  `.trash`. The `ecu-notes` JSON export is shared with the browser dashboard, which stores nothing
+  itself.
+- **The dashboard is read-only for notes and home lab.** Edits happen in the ECU shell, so the TUI
+  never writes files.
+- **Home lab profiles hold no secrets.** ssh does the authentication; ECU only builds a validated
+  argument list. Network-touching subcommands share `network_gate` with `ecu sec`.
+- **The Windows ECU shell is `cmd.exe /k`.** PowerShell would need an execution-policy bypass,
+  which ECU's rules forbid.
+

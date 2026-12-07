@@ -43,8 +43,12 @@ drives, and ECU's rules forbid it. One double-click is as close as it gets.
 ecu                     open the dashboard (brand intro → Overview · System · Hash · Help)
 ecu help [command]      list commands, or details for one
 ecu inspect [--json]    platform, portable home, terminal
-ecu hardware [cpu|memory|disks|os|temps] [--json]
+ecu hardware [os|cpu|gpu|memory|disks|battery|usb|temps] [--json]
 ecu hash <file> [--algo sha256|sha512|blake3] [--verify <digest>]
+ecu dev json|xml format|validate · dev regex · dev encode|decode base64|hex|url
+ecu files <folder>      read-only size summary: largest files, types
+ecu notes               personal notes on the drive: new, show, edit, search, export
+ecu home                home lab: saved SSH hosts, web dashboards, port checks
 ecu doctor [--json]     environment health check (read-only)
 ecu settings [show|path|get|set]
 ecu web [--open]        locate / open the offline browser dashboard
@@ -53,11 +57,12 @@ ecu sec hosts <cidr>    opt-in ICMP host discovery on your own network
 ecu version [--json]
 ```
 
-`network`, `home`, `dev`, `files`, `notes`, `vault` and `ai` are registered
-but planned for later phases (exit code 3). Global flags: `--home <path>`,
+`network`, `vault` and `ai` are registered but planned for later phases (exit code 3).
+Commands that use the network (`ecu sec`, `ecu home ssh|open|check`) work only after
+`ecu settings set network.enabled true`. Global flags: `--home <path>`,
 `--no-color`, `--ascii`, `--no-intro`.
 
-Dashboard keys: `1`–`4` tabs · `t` theme · `c` density · `?` help · `q` quit.
+Dashboard tabs: Overview · System · Hash · Tools · Notes · Help (`1`–`6`) · `t` theme · `c` density · `q` quit.
 
 ## Building from source
 
@@ -84,6 +89,7 @@ For details, cross-compilation and copying to a drive, see
 | `crates/ecu-tui` | Brand intro and dashboard (Ratatui) |
 | `crates/ecu-cli` | The `ecu` binary |
 | `crates/ecu-sec` | Opt-in network tools: tokio ICMP sweep, CIDR and range policy |
+| `crates/ecu-dev` | Developer tools: JSON/XML, regex, encoders, folder summary |
 | `web/` | Offline browser dashboard |
 | `assets/branding/` | MECU INTERACTIVE logo, terminal renditions, palette |
 | `scripts/` | Packaging, USB export, license notices |

@@ -46,6 +46,7 @@ python scripts/package.py
 - `ecu-tui`: the intro (a pure function of time) and the dashboard (`app.rs` holds state, `ui.rs`
   draws).
 - `ecu-cli`: the clap tree in `cli.rs`, one file per command in `cmd/`.
+- `ecu-dev`: pure offline developer tools (json, xml, regex, codec, read-only folder walker).
 - `ecu-sec`: opt-in network tools (tokio ICMP sweep, CIDR and range policy). `src/sys/win.rs` is the
   only module allowed `unsafe` (Windows IcmpSendEcho FFI); keep every other crate free of `unsafe`.
 
