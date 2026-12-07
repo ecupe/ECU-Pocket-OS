@@ -18,11 +18,11 @@ path = "src/main.rs"
 [dependencies]
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
-ecu-core = { version = "0.1.0", path = "../ecu-core" }
-ecu-hardware = { version = "0.1.0", path = "../ecu-hardware" }
-ecu-platform = { version = "0.1.0", path = "../ecu-platform" }
-ecu-sec = { version = "0.1.0", path = "../ecu-sec" }
-ecu-tui = { version = "0.1.0", path = "../ecu-tui" }
+ecu-core = { version = "1.0.0", path = "../ecu-core" }
+ecu-hardware = { version = "1.0.0", path = "../ecu-hardware" }
+ecu-platform = { version = "1.0.0", path = "../ecu-platform" }
+ecu-sec = { version = "1.0.0", path = "../ecu-sec" }
+ecu-tui = { version = "1.0.0", path = "../ecu-tui" }
 log = "0.4.35"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.156"

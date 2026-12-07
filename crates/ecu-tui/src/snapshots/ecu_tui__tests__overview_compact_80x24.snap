@@ -2,7 +2,7 @@
 source: crates/ecu-tui/src/tests.rs
 expression: "screen(&render(&app, 80, 24))"
 ---
-"  ▲ MECU  ECU ▸ POCKET OS   v0.1.0                                  ● PORTABLE  "
+"  ▲ MECU  ECU ▸ POCKET OS   v1.0.0                                  ● PORTABLE  "
 "  ────────────────────────────────────────────────────────────────────────────  "
 "  OVERVIEW    system    hash    help                                            "
 "                                                                                "

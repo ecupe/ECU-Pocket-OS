@@ -11,9 +11,9 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-ecu-core = { version = "0.1.0", path = "../ecu-core" }
-ecu-hardware = { version = "0.1.0", path = "../ecu-hardware" }
-ecu-platform = { version = "0.1.0", path = "../ecu-platform" }
+ecu-core = { version = "1.0.0", path = "../ecu-core" }
+ecu-hardware = { version = "1.0.0", path = "../ecu-hardware" }
+ecu-platform = { version = "1.0.0", path = "../ecu-platform" }
 ratatui = { version = "0.30.2", default-features = false, features = ["crossterm", "std", "layout-cache"] }
 
 [dev-dependencies]

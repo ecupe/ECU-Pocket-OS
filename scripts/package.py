@@ -41,6 +41,11 @@ def version() -> str:
     return data["workspace"]["package"]["version"]
 
 
+def channel() -> str:
+    brand = tomllib.loads((ROOT / "assets" / "branding" / "brand.toml").read_text(encoding="utf-8"))
+    return brand["identity"]["channel"]
+
+
 def host_slug() -> str:
     os_name = {"Windows": "windows", "Linux": "linux", "Darwin": "macos"}[platform.system()]
     arch = {"AMD64": "x86_64", "x86_64": "x86_64", "ARM64": "aarch64", "aarch64": "aarch64", "arm64": "aarch64"}[
@@ -136,7 +141,7 @@ def main() -> int:
     platforms = ", ".join(sorted(bins))
     (OUT / "START-HERE.txt").write_text(
         f"""MECU INTERACTIVE
-ECU · POCKET OS  v{ver} (developer alpha)
+ECU · POCKET OS  v{ver} ({channel()})
 Your digital toolkit. Everywhere.
 
 Nothing on this drive runs by itself. Start it yourself:

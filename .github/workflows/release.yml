@@ -102,4 +102,4 @@ jobs:
         run: |
           gh release create "${GITHUB_REF_NAME}" dist/*.zip dist/*.sha256 \
             --draft --title "ECU Pocket OS ${GITHUB_REF_NAME}" \
-            --notes "Developer alpha. Only builds marked verified in docs/compatibility.md have been tested on real hardware."
+            --notes "ECU Pocket OS ${GITHUB_REF_NAME} by MECU Interactive. Verify downloads with the .sha256 file. Platform test status: docs/compatibility.md."

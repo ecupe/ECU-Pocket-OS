@@ -217,7 +217,7 @@ fn intro_short_and_fallback() {
 
     let fb = intro_frame(&app, IntroKind::Fallback, false, 0, 50, 16);
     assert!(fb.contains("MECU INTERACTIVE"));
-    assert!(fb.contains("ECU - POCKET OS v0.1.0"));
+    assert!(fb.contains("ECU - POCKET OS v1.0.0"));
     assert!(fb.is_ascii(), "fallback is plain ASCII");
 }
 

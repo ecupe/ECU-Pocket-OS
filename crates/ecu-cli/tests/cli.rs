@@ -52,11 +52,12 @@ fn version_text_and_json() {
         .assert()
         .success()
         .stdout(predicate::str::contains(
-            "ECU Pocket OS v0.1.0 · MECU Interactive",
+            "ECU Pocket OS v1.0.0 · MECU Interactive",
         ));
     let out = ecu(&home).args(["version", "--json"]).output().unwrap();
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["version"], "0.1.0");
+    assert_eq!(v["version"], "1.0.0");
+    assert_eq!(v["channel"], "stable");
     assert_eq!(v["studio"], "MECU INTERACTIVE");
 }
 

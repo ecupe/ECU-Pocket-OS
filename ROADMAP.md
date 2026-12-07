@@ -3,8 +3,8 @@
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Planning and environment verification | ✅ done (2026-12-06) |
-| 1 | Rust application core and command system | ✅ v0.1.0 |
-| 2 | Interactive terminal UI: brand intro and dashboard | ✅ v0.1.0 |
+| 1 | Rust application core and command system | ✅ |
+| 2 | Interactive terminal UI: brand intro and dashboard | ✅ |
 | 3 | Read-only hardware information: CPU, memory, disks, sensors | 🟡 partial. GPU, battery and USB devices to come |
 | 4 | File and developer utilities (`ecu hash` ✅; `dev`, `files`) | 🟡 hash done |
 | 5 | Universal offline browser dashboard (`notes`, knowledge base) | 🟡 dashboard v1 done |
@@ -17,7 +17,7 @@
 
 ## Next up (proposed)
 
-1. **Hardware testing.** Run v0.1.0 on Ubuntu (home lab), a Raspberry Pi and macOS, and record the
+1. **Hardware testing.** Run v1.0.0 on Ubuntu (home lab), a Raspberry Pi and macOS, and record the
    results in `docs/compatibility.md`.
 2. **Phase 3 completion.** GPU name (sysinfo `gpu` feature), battery, and the USB device list (read-only).
 3. **Phase 4.** `ecu dev`: JSON and XML format, regex tester, base64/hex/URL encoders. `ecu files`: a

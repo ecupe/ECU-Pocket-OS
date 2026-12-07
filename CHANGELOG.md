@@ -2,7 +2,11 @@
 
 All notable changes to ECU Pocket OS are recorded here ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/)).
 
-## [Unreleased]
+## [1.0.0] (2026-12-06)
+
+First stable release. It replaces v0.1.0, whose GitHub release and tag were withdrawn.
+Verified on real hardware: Windows 11 x86_64. Other platforms are built (and partly CI-tested);
+see docs/compatibility.md.
 
 ### Added
 - `ecu-sec` crate and `ecu sec hosts <cidr>`: an opt-in asynchronous ICMP ping sweep (tokio)
@@ -15,11 +19,12 @@ All notable changes to ECU Pocket OS are recorded here ([Keep a Changelog](https
 - Exit code 4: disabled by settings or refused by policy.
 
 ### Changed
+- Channel is now **stable**: shown in the intro, `ecu version` and START-HERE.txt.
 - `unsafe_code` lint is now `deny` (was `forbid`). The only exception is the Windows ICMP FFI
   module in ecu-sec.
 - `deny.toml` allows tokio and socket2. HTTP and TLS stacks remain banned.
 
-## [0.1.0] Developer Alpha (2026-12-06)
+## [0.1.0] Developer Alpha (2026-12-06, withdrawn)
 
 ### Added
 - `ecu` native binary: the MECU INTERACTIVE brand intro (eagle emblem, studio wordmark,

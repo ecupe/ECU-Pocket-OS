@@ -12,7 +12,7 @@ workspace = true
 
 [dependencies]
 blake3 = "1.8.9"
-ecu-platform = { version = "0.1.0", path = "../ecu-platform" }
+ecu-platform = { version = "1.0.0", path = "../ecu-platform" }
 hex = "0.4.3"
 log = { version = "0.4.35", features = ["std"] }
 serde = { version = "1.0.229", features = ["derive"] }

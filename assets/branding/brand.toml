@@ -8,7 +8,7 @@ product = "ECU Pocket OS"
 subname = "ECU"
 product_line = "ECU · POCKET OS"
 tagline = "Your digital toolkit. Everywhere."
-channel = "developer alpha"
+channel = "stable"
 
 # All accent/text colours meet WCAG AA (≥ 4.5:1) against pure black.
 [palette]
