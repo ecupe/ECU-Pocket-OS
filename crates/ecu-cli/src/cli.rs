@@ -1,0 +1,204 @@
+use std::path::PathBuf;
+
+use clap::{Args, Parser, Subcommand, ValueEnum};
+use ecu_core::hash::Algorithm;
+
+const LONG_ABOUT: &str = "\
+ECU Pocket OS — your digital toolkit. Everywhere.
+MECU Interactive · offline-first · read-only diagnostics · no admin rights.
+
+Run `ecu` with no command to open the interactive dashboard.";
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "ecu",
+    version,
+    about = "ECU Pocket OS · MECU Interactive",
+    long_about = LONG_ABOUT,
+    disable_help_subcommand = true,
+    propagate_version = true
+)]
+pub struct Cli {
+    /// Use this folder as the portable home instead of auto-detecting it.
+    #[arg(long, global = true, value_name = "PATH")]
+    pub home: Option<PathBuf>,
+
+    /// Disable colours (also honours the NO_COLOR environment variable).
+    #[arg(long, global = true)]
+    pub no_color: bool,
+
+    /// Draw with plain ASCII only (for basic terminals and fonts).
+    #[arg(long, global = true)]
+    pub ascii: bool,
+
+    /// Skip the brand intro when opening the dashboard.
+    #[arg(long, global = true)]
+    pub no_intro: bool,
+
+    #[command(subcommand)]
+    pub command: Option<Cmd>,
+}
+
+impl Cli {
+    pub fn command_name(&self) -> &'static str {
+        self.command.as_ref().map_or("dashboard", Cmd::name)
+    }
+}
+
+#[derive(Debug, Subcommand)]
+pub enum Cmd {
+    /// Show help for ECU or a command.
+    Help {
+        /// Command to describe.
+        command: Option<String>,
+    },
+    /// Open the interactive dashboard (default with no command).
+    Dashboard,
+    /// Platform, portable home and terminal summary.
+    Inspect(JsonArgs),
+    /// Read-only CPU, memory and disk information.
+    Hardware(HardwareArgs),
+    /// Compute or verify a file checksum (read-only).
+    Hash(HashArgs),
+    /// Check the environment ECU is running in.
+    Doctor(JsonArgs),
+    /// Show or change settings stored on the portable drive.
+    Settings(SettingsArgs),
+    /// Locate (or explicitly open) the offline browser dashboard.
+    Web(WebArgs),
+    /// Print version information.
+    Version(JsonArgs),
+
+    /// [planned · Phase 7] Connectivity, DNS and latency checks.
+    Network(PlannedArgs),
+    /// [planned · Phase 7] Home lab: SSH profiles and server shortcuts.
+    Home(PlannedArgs),
+    /// [planned · Phase 4] Developer utilities.
+    Dev(PlannedArgs),
+    /// [planned · Phase 4] File utilities.
+    Files(PlannedArgs),
+    /// [planned · Phase 5] Personal notes.
+    Notes(PlannedArgs),
+    /// [planned · Phase 8] Encrypted personal storage.
+    Vault(PlannedArgs),
+    /// [planned · Phase 9] Optional offline AI assistant.
+    Ai(PlannedArgs),
+}
+
+impl Cmd {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Cmd::Help { .. } => "help",
+            Cmd::Dashboard => "dashboard",
+            Cmd::Inspect(_) => "inspect",
+            Cmd::Hardware(_) => "hardware",
+            Cmd::Hash(_) => "hash",
+            Cmd::Doctor(_) => "doctor",
+            Cmd::Settings(_) => "settings",
+            Cmd::Web(_) => "web",
+            Cmd::Version(_) => "version",
+            Cmd::Network(_) => "network",
+            Cmd::Home(_) => "home",
+            Cmd::Dev(_) => "dev",
+            Cmd::Files(_) => "files",
+            Cmd::Notes(_) => "notes",
+            Cmd::Vault(_) => "vault",
+            Cmd::Ai(_) => "ai",
+        }
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct JsonArgs {
+    /// Machine-readable JSON output.
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct PlannedArgs {
+    #[arg(trailing_var_arg = true, allow_hyphen_values = true, hide = true)]
+    pub rest: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum Section {
+    Os,
+    Cpu,
+    Memory,
+    Disks,
+    Temps,
+}
+
+#[derive(Debug, Args)]
+pub struct HardwareArgs {
+    /// Show only one section.
+    #[arg(value_enum)]
+    pub section: Option<Section>,
+    /// Machine-readable JSON output.
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct HashArgs {
+    /// File to hash.
+    pub file: PathBuf,
+    /// Algorithm: sha256 (default from settings), sha512 or blake3.
+    #[arg(long, short, value_parser = parse_algo)]
+    pub algo: Option<Algorithm>,
+    /// Expected digest; exit code 1 if it does not match.
+    #[arg(long, value_name = "DIGEST")]
+    pub verify: Option<String>,
+    /// Machine-readable JSON output.
+    #[arg(long)]
+    pub json: bool,
+}
+
+fn parse_algo(s: &str) -> Result<Algorithm, String> {
+    s.parse()
+}
+
+#[derive(Debug, Args)]
+pub struct SettingsArgs {
+    #[command(subcommand)]
+    pub action: Option<SettingsAction>,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum SettingsAction {
+    /// List all settings and their values (default).
+    Show,
+    /// Print the path of config.toml.
+    Path,
+    /// Print one setting.
+    Get { key: String },
+    /// Change one setting and save it to the portable drive.
+    Set { key: String, value: String },
+}
+
+#[derive(Debug, Args)]
+pub struct WebArgs {
+    /// Open the dashboard in the system's default browser.
+    #[arg(long)]
+    pub open: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::CommandFactory;
+
+    #[test]
+    fn clap_definition_is_valid() {
+        Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn every_catalogue_command_is_a_subcommand() {
+        let cmd = Cli::command();
+        for c in ecu_core::commands::COMMANDS {
+            assert!(cmd.find_subcommand(c.name).is_some(), "missing {}", c.name);
+        }
+    }
+}

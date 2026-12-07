@@ -1,0 +1,231 @@
+//! End-to-end tests of the `ecu` binary. Every test uses its own temporary
+//! portable home so nothing touches the developer's machine.
+
+use assert_cmd::Command;
+use predicates::prelude::*;
+use tempfile::TempDir;
+
+const ABC_SHA256: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+
+fn ecu(home: &TempDir) -> Command {
+    let mut cmd = Command::cargo_bin("ecu").unwrap();
+    cmd.env("ECU_HOME", home.path()).env("NO_COLOR", "1");
+    cmd
+}
+
+#[test]
+fn help_lists_commands_and_brand() {
+    let home = TempDir::new().unwrap();
+    ecu(&home)
+        .arg("help")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("MECU INTERACTIVE"))
+        .stdout(predicate::str::contains("hash"))
+        .stdout(predicate::str::contains("(Phase 8)"));
+}
+
+#[test]
+fn no_command_without_tty_prints_help_not_tui() {
+    let home = TempDir::new().unwrap();
+    ecu(&home).assert().success().stdout(
+        predicate::str::contains("COMMANDS").or(predicate::str::contains("C O M M A N D S")),
+    );
+}
+
+#[test]
+fn help_for_one_command() {
+    let home = TempDir::new().unwrap();
+    ecu(&home)
+        .args(["help", "hash"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("--verify"));
+    ecu(&home).args(["help", "nope"]).assert().code(2);
+}
+
+#[test]
+fn version_text_and_json() {
+    let home = TempDir::new().unwrap();
+    ecu(&home)
+        .arg("version")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "ECU Pocket OS v0.1.0 · MECU Interactive",
+        ));
+    let out = ecu(&home).args(["version", "--json"]).output().unwrap();
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["version"], "0.1.0");
+    assert_eq!(v["studio"], "MECU INTERACTIVE");
+}
+
+#[test]
+fn inspect_json_schema() {
+    let home = TempDir::new().unwrap();
+    let out = ecu(&home).args(["inspect", "--json"]).output().unwrap();
+    assert!(out.status.success());
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["platform"]["os"], std::env::consts::OS);
+    assert_eq!(v["platform"]["arch"], std::env::consts::ARCH);
+    assert_eq!(v["home"]["mode"], "override");
+    assert_eq!(v["terminal"]["interactive"], false);
+}
+
+#[test]
+fn hash_match_mismatch_and_errors() {
+    let home = TempDir::new().unwrap();
+    let file = home.path().join("abc.txt");
+    std::fs::write(&file, "abc").unwrap();
+
+    ecu(&home)
+        .arg("hash")
+        .arg(&file)
+        .assert()
+        .success()
+        .stdout(predicate::str::starts_with(ABC_SHA256));
+    ecu(&home)
+        .arg("hash")
+        .arg(&file)
+        .args(["--verify", &ABC_SHA256.to_uppercase()])
+        .assert()
+        .success();
+    ecu(&home)
+        .arg("hash")
+        .arg(&file)
+        .args([
+            "--verify",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ])
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains("DOES NOT match"));
+    // wrong length for algorithm
+    ecu(&home)
+        .arg("hash")
+        .arg(&file)
+        .args(["--verify", "abcd"])
+        .assert()
+        .code(1);
+    // missing file
+    ecu(&home)
+        .args(["hash", "definitely-missing.bin"])
+        .assert()
+        .code(1);
+    // bad algorithm is a usage error
+    ecu(&home)
+        .arg("hash")
+        .arg(&file)
+        .args(["--algo", "md5"])
+        .assert()
+        .code(2);
+
+    let out = ecu(&home)
+        .arg("hash")
+        .arg(&file)
+        .args(["--algo", "blake3", "--json"])
+        .output()
+        .unwrap();
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["algorithm"], "blake3");
+    assert_eq!(v["bytes"], 3);
+}
+
+#[test]
+fn planned_commands_exit_3() {
+    let home = TempDir::new().unwrap();
+    for c in ["network", "home", "dev", "files", "notes", "vault", "ai"] {
+        ecu(&home)
+            .arg(c)
+            .assert()
+            .code(3)
+            .stderr(predicate::str::contains("planned for Phase"));
+    }
+}
+
+#[test]
+fn dashboard_refuses_without_tty() {
+    let home = TempDir::new().unwrap();
+    ecu(&home).arg("dashboard").assert().code(2);
+}
+
+#[test]
+fn settings_persist_only_in_home() {
+    let home = TempDir::new().unwrap();
+    ecu(&home)
+        .args(["settings", "set", "theme", "neutral"])
+        .assert()
+        .success();
+    ecu(&home)
+        .args(["settings", "get", "theme"])
+        .assert()
+        .success()
+        .stdout("neutral\n");
+    ecu(&home)
+        .args(["settings", "set", "theme", "rainbow"])
+        .assert()
+        .code(1);
+    ecu(&home)
+        .args(["settings", "set", "bogus", "1"])
+        .assert()
+        .code(1);
+    let cfg = std::fs::read_to_string(home.path().join("data/config.toml")).unwrap();
+    assert!(cfg.contains("theme = \"neutral\""));
+}
+
+#[test]
+fn hardware_json_has_real_invariants() {
+    let home = TempDir::new().unwrap();
+    let out = ecu(&home).args(["hardware", "--json"]).output().unwrap();
+    assert!(out.status.success());
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["source"], "sysinfo");
+    assert!(v["cpu"]["logical_cores"].as_u64().unwrap() >= 1);
+    assert!(v["memory"]["total"].as_u64().unwrap() > 0);
+}
+
+#[test]
+fn doctor_runs_clean_in_writable_home() {
+    let home = TempDir::new().unwrap();
+    let out = ecu(&home).args(["doctor", "--json"]).output().unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(v.as_array().unwrap().iter().all(|c| c["status"] != "fail"));
+}
+
+/// Ephemeral mode: no override and no marker next to the test binary.
+/// The command must succeed and must not create a data folder anywhere near
+/// the executable.
+#[test]
+fn ephemeral_mode_writes_nothing() {
+    let exe = assert_cmd::cargo::cargo_bin("ecu");
+    let exe_dir = exe.parent().unwrap().to_path_buf();
+    let before: Vec<_> = std::fs::read_dir(&exe_dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    let out = Command::cargo_bin("ecu")
+        .unwrap()
+        .env_remove("ECU_HOME")
+        .env("NO_COLOR", "1")
+        .args(["inspect", "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["home"]["mode"], "ephemeral");
+    assert!(v["home"]["config"].is_null());
+    let after: Vec<_> = std::fs::read_dir(&exe_dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    assert_eq!(
+        before.len(),
+        after.len(),
+        "no files created next to the binary"
+    );
+}

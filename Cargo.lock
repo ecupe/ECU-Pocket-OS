@@ -426,6 +426,7 @@ dependencies = [
  "ecu-tui",
  "log",
  "predicates",
+ "serde",
  "serde_json",
  "tempfile",
 ]
