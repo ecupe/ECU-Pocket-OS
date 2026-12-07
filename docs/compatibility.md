@@ -8,12 +8,12 @@ A cell changes only with evidence: a test log, a CI run, or a manual check recor
 | Platform | Native `ecu` | Browser dashboard | Boot env | Notes |
 |---|---|---|---|---|
 | Windows 11 x86_64 | ✅ | ✅ headless Chrome | — | Unsigned exe: SmartScreen may warn. AppLocker or WDAC may block it, and that is respected. |
-| Windows ARM64 | 🔨 (CI cross-build) | ❓ | — | |
-| Linux x86_64 (Ubuntu, Debian) | 🧪 (pending first CI run) | ❓ | Phase 10 | Static musl binary. A `noexec` mount blocks running from the drive. |
-| Linux ARM64 / Raspberry Pi 4/5 (64-bit OS) | 🧪 (pending first CI run) | ❓ | Phase 10 | 32-bit Raspberry Pi OS (armv7) not built yet. |
+| Windows ARM64 | 🔨 built in release v0.1.0 (cross-compiled, not run) | ❓ | — | |
+| Linux x86_64 (Ubuntu, Debian) | 🧪 tests pass on ubuntu-latest (glibc and musl); release binary ran under WSL2 | ❓ | Phase 10 | Static musl binary. A `noexec` mount blocks running from the drive. Not yet run on bare-metal Linux. |
+| Linux ARM64 / Raspberry Pi 4/5 (64-bit OS) | 🔨 built in release v0.1.0 (cross, not run) | ❓ | Phase 10 | 32-bit Raspberry Pi OS (armv7) not built yet. |
 | Steam Deck (desktop mode) | ❓ via linux-x86_64 | ❓ | ❓ | Run from Konsole. |
-| macOS Intel | 🔨 (CI cross-build) | ❓ | ⛔ | Unsigned: needs a Gatekeeper override (see below). |
-| macOS Apple Silicon | 🧪 (pending first CI run) | ❓ | ⛔ | Same Gatekeeper note. |
+| macOS Intel | 🔨 built in release v0.1.0 (not run) | ❓ | ⛔ | Unsigned: needs a Gatekeeper override (see below). |
+| macOS Apple Silicon | 🧪 tests pass on macos-latest (arm64) | ❓ | ⛔ | Same Gatekeeper note. |
 | Android | ⛔ native | ❓ 🌐 | ⛔ | USB-OTG plus a file manager; `file://` and JS support vary by browser. |
 | iOS / iPadOS | ⛔ | ❓ 🌐 | ⛔ | The Files app preview may not run JavaScript. Likely limited. |
 
@@ -31,6 +31,8 @@ A cell changes only with evidence: a test log, a CI run, or a manual check recor
 | Date | Device | Build | Result |
 |---|---|---|---|
 | 2026-12-06 | Windows 11 Home 26200, Intel i9-14900KF, 32 GB | debug + release, x86_64-pc-windows-msvc | `cargo test --workspace` green. Dashboard and intro ran in the Claude desktop Terminal panel (truecolor, braille). Ctrl+C restores the terminal. `ecu hardware` matched the machine. |
+| 2026-12-06 | GitHub Actions, release run 47745968830 (tag v0.1.0) | all six targets | All builds succeeded. Full test suite passed on windows-latest, ubuntu-latest (x86_64-unknown-linux-musl) and macos-latest (aarch64-apple-darwin). The ARM64 Windows/Linux and Intel macOS binaries were built only. |
+| 2026-12-06 | Same PC: release zip from GitHub | windows-x86_64 + linux-x86_64 artifacts | Zip checksum and every SHA256SUMS entry verified. The Windows binary ran in PORTABLE mode from the extracted folder. The static Linux binary ran under WSL2 (Kali): `version`, `hardware cpu` and `doctor` all worked (0 failures). WSL is not bare metal. |
 
 ## Known platform caveats
 
