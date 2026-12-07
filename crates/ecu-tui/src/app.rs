@@ -20,17 +20,26 @@ pub enum Tab {
     System,
     Hash,
     Tools,
+    Notes,
     Help,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 5] = [Tab::Overview, Tab::System, Tab::Hash, Tab::Tools, Tab::Help];
+    pub const ALL: [Tab; 6] = [
+        Tab::Overview,
+        Tab::System,
+        Tab::Hash,
+        Tab::Tools,
+        Tab::Notes,
+        Tab::Help,
+    ];
     pub fn title(self) -> &'static str {
         match self {
             Tab::Overview => "overview",
             Tab::System => "system",
             Tab::Hash => "hash",
             Tab::Tools => "tools",
+            Tab::Notes => "notes",
             Tab::Help => "help",
         }
     }
@@ -72,6 +81,17 @@ pub fn density(mode: LayoutMode, w: u16, h: u16) -> Density {
     }
 }
 
+/// Notes tab state: the list and the selected note's text.
+#[derive(Debug, Default)]
+pub struct NotesView {
+    pub items: Vec<ecu_core::notes::NoteMeta>,
+    pub selected: usize,
+    pub body: String,
+    /// Message shown instead of the list (ephemeral mode, read error).
+    pub message: Option<String>,
+    pub loaded: bool,
+}
+
 pub struct HashPanel {
     pub path: String,
     pub expected: String,
@@ -105,6 +125,8 @@ pub struct App {
     pub hash: HashPanel,
     /// Text typed into the Tools tab.
     pub tools_input: String,
+    /// Read-only notes view.
+    pub notes: NotesView,
     pub tick: u64,
     pub quit: bool,
     pub settings_dirty: bool,
@@ -137,6 +159,7 @@ impl App {
             snapshot,
             cpu_history: VecDeque::with_capacity(HISTORY),
             tools_input: String::new(),
+            notes: NotesView::default(),
             hash: HashPanel {
                 path: String::new(),
                 expected: String::new(),
@@ -202,6 +225,14 @@ impl App {
     }
 
     pub fn on_key(&mut self, key: KeyEvent) {
+        let before = self.tab;
+        self.handle_key(key);
+        if self.tab == Tab::Notes && before != Tab::Notes {
+            self.load_notes();
+        }
+    }
+
+    fn handle_key(&mut self, key: KeyEvent) {
         if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
             self.quit = true;
             return;
@@ -216,7 +247,8 @@ impl App {
             KeyCode::Char('2') => self.tab = Tab::System,
             KeyCode::Char('3') => self.tab = Tab::Hash,
             KeyCode::Char('4') => self.tab = Tab::Tools,
-            KeyCode::Char('5') | KeyCode::Char('?') => self.tab = Tab::Help,
+            KeyCode::Char('5') => self.tab = Tab::Notes,
+            KeyCode::Char('6') | KeyCode::Char('?') => self.tab = Tab::Help,
             KeyCode::Tab | KeyCode::Right | KeyCode::Char('l') => self.tab = self.tab.offset(1),
             KeyCode::BackTab | KeyCode::Left | KeyCode::Char('h') => self.tab = self.tab.offset(-1),
             KeyCode::Char('t') => self.cycle_theme(),
@@ -227,6 +259,9 @@ impl App {
                 };
             }
             _ if self.tab == Tab::Hash => self.on_hash_key(key),
+            KeyCode::Down | KeyCode::Char('j') if self.tab == Tab::Notes => self.select_note(1),
+            KeyCode::Up | KeyCode::Char('k') if self.tab == Tab::Notes => self.select_note(-1),
+            KeyCode::Char('r') if self.tab == Tab::Notes => self.load_notes(),
             KeyCode::Enter | KeyCode::Char('e') | KeyCode::Char('i') if self.tab == Tab::Tools => {
                 self.hash.focus = Focus::Tool;
             }
@@ -301,6 +336,52 @@ impl App {
             }
             Err(e) => self.hash.result = Some(Err(e)),
         }
+    }
+
+    /// (Re)load the notes list from the drive. Read-only: never creates the
+    /// notes folder.
+    pub fn load_notes(&mut self) {
+        let v = &mut self.notes;
+        v.loaded = true;
+        v.message = None;
+        if !self.home.is_persistent() {
+            v.items.clear();
+            v.message =
+                Some("ephemeral mode: notes live on the ECU drive (no ecu.portable found)".into());
+            return;
+        }
+        match ecu_core::notes::Notes::open_existing(&self.home) {
+            None => v.items.clear(),
+            Some(n) => match n.list() {
+                Ok(items) => v.items = items,
+                Err(e) => {
+                    v.items.clear();
+                    v.message = Some(format!("could not read notes: {e}"));
+                }
+            },
+        }
+        v.selected = v.selected.min(v.items.len().saturating_sub(1));
+        self.refresh_note_body();
+    }
+
+    fn select_note(&mut self, delta: isize) {
+        let n = self.notes.items.len();
+        if n == 0 {
+            return;
+        }
+        self.notes.selected =
+            (self.notes.selected as isize + delta).clamp(0, n as isize - 1) as usize;
+        self.refresh_note_body();
+    }
+
+    fn refresh_note_body(&mut self) {
+        self.notes.body = match (
+            self.notes.items.get(self.notes.selected),
+            ecu_core::notes::Notes::open_existing(&self.home),
+        ) {
+            (Some(meta), Some(n)) => n.get(&meta.id).map(|note| note.body).unwrap_or_default(),
+            _ => String::new(),
+        };
     }
 
     pub fn cycle_theme(&mut self) {

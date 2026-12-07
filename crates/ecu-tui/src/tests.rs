@@ -188,6 +188,49 @@ fn tools_tab_converts_live() {
 }
 
 #[test]
+fn notes_tab_lists_and_previews_without_writing() {
+    use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app_with(GlyphLevel::Full, "hardware-windows-x86_64");
+    app.home = Home {
+        mode: HomeMode::Override,
+        source: HomeSource::Flag,
+        root: Some(dir.path().to_path_buf()),
+    };
+
+    // No notes folder yet: the tab shows a hint and creates nothing.
+    app.on_key(KeyEvent::new(KeyCode::Char('5'), KeyModifiers::NONE));
+    assert_eq!(app.tab, Tab::Notes);
+    let s = screen(&render(&app, 120, 40));
+    assert!(s.contains("no notes yet"));
+    assert!(
+        !dir.path().join("data").exists(),
+        "viewing notes never creates folders"
+    );
+
+    // Create notes the way the CLI does, then reload.
+    let notes_dir = dir.path().join("data/notes");
+    std::fs::create_dir_all(&notes_dir).unwrap();
+    let n = ecu_core::notes::Notes::at(&notes_dir);
+    n.create("Home lab", "pve at 192.168.1.10").unwrap();
+    n.create("Minecraft", "server on .11").unwrap();
+    app.on_key(KeyEvent::new(KeyCode::Char('r'), KeyModifiers::NONE));
+    assert_eq!(app.notes.items.len(), 2);
+    let first = app.notes.items[0].id.clone();
+    app.on_key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+    assert_eq!(app.notes.selected, 1);
+    let s = screen(&render(&app, 120, 40));
+    assert!(
+        s.contains("N O T E S   ( 2 )") || s.contains("NOTES"),
+        "{s}"
+    );
+    assert!(s.contains("Home lab") && s.contains("Minecraft"));
+    assert!(s.contains("edit: ecu notes edit"));
+    assert_ne!(app.notes.items[app.notes.selected].id, first);
+}
+
+#[test]
 fn layout_toggle_forces_compact() {
     let mut app = app_with(GlyphLevel::Full, "hardware-windows-x86_64");
     app.layout = LayoutMode::Compact;

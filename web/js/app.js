@@ -931,11 +931,134 @@
   /* Shell: tabs + panels                                               */
   /* ---------------------------------------------------------------- */
 
+  /* ---------------------------------------------------------------- */
+  /* Notes panel                                                        */
+  /* ---------------------------------------------------------------- */
+
+  function buildNotes() {
+    let list = [];
+    let selected = -1;
+    let dirty = false;
+
+    const fileInput = h('input', { type: 'file', accept: '.json,application/json', class: 'visually-hidden', id: nextId('notes-file') });
+    const importBtn = h('button', { type: 'button', class: 'btn primary', text: 'Import notes file' });
+    const newBtn = h('button', { type: 'button', class: 'btn', text: 'New note' });
+    const exportBtn = h('button', { type: 'button', class: 'btn', text: 'Export notes file', disabled: true });
+    const searchId = nextId('notes-search');
+    const search = h('input', { type: 'search', id: searchId, placeholder: 'Search notes', autocomplete: 'off', disabled: true });
+    const statusEl = h('div', { class: 'status', role: 'status', 'aria-live': 'polite',
+      text: 'Notes live on the ECU drive. In the ECU shell run `ecu notes export notes.json`, then import that file here.' });
+    const listEl = h('ul', { class: 'notes-list', role: 'listbox', 'aria-label': 'Notes' });
+    const titleEl = h('h3', { class: 'notes-title' });
+    const bodyId = nextId('notes-body');
+    const body = h('textarea', { id: bodyId, class: 'notes-body', spellcheck: 'true', disabled: true,
+      placeholder: 'Select or create a note', 'aria-label': 'Note text' });
+
+    function setDirty(v) {
+      dirty = v;
+      exportBtn.disabled = list.length === 0;
+      exportBtn.textContent = dirty ? 'Export notes file (unsaved changes)' : 'Export notes file';
+    }
+
+    function renderList() {
+      clear(listEl);
+      const shown = ECU.notes.search(list, search.value);
+      shown.forEach(function (n) {
+        const idx = list.indexOf(n);
+        const li = h('li', { role: 'option', tabindex: '0', 'aria-selected': idx === selected ? 'true' : 'false',
+          class: idx === selected ? 'selected' : null }, [
+          h('span', { class: 'notes-item-title', text: n.title }),
+          h('span', { class: 'notes-item-id', text: n.id })
+        ]);
+        li.addEventListener('click', function () { select(idx); });
+        li.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(idx); } });
+        listEl.appendChild(li);
+      });
+      if (!shown.length && list.length) listEl.appendChild(h('li', { class: 'hint', text: 'No notes match.' }));
+      search.disabled = list.length === 0;
+    }
+
+    function select(idx) {
+      selected = idx;
+      const n = list[idx];
+      titleEl.textContent = n ? n.title : '';
+      body.value = n ? n.body : '';
+      body.disabled = !n;
+      renderList();
+    }
+
+    body.addEventListener('input', function () {
+      const n = list[selected];
+      if (!n) return;
+      n.body = body.value;
+      n.title = ECU.notes.titleOf(n.body, n.id);
+      n.modified = Math.floor(Date.now() / 1000);
+      titleEl.textContent = n.title;
+      setDirty(true);
+      renderList();
+    });
+
+    importBtn.addEventListener('click', function () { fileInput.click(); });
+    fileInput.addEventListener('change', function () {
+      const f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      if (dirty && !window.confirm('Discard unsaved changes and import this file?')) { fileInput.value = ''; return; }
+      f.text().then(function (text) {
+        const r = ECU.notes.parseExport(text);
+        if (!r.ok) { statusEl.className = 'status err'; statusEl.textContent = '✗ ' + r.error; return; }
+        list = r.notes;
+        selected = -1;
+        statusEl.className = 'status ok';
+        statusEl.textContent = '✓ Imported ' + list.length + ' note' + (list.length === 1 ? '' : 's') + ' from ' + f.name +
+          (r.skipped ? ' (' + r.skipped + ' skipped)' : '') + '. Edits stay in this page until you export.';
+        setDirty(false);
+        select(list.length ? 0 : -1);
+      });
+      fileInput.value = '';
+    });
+
+    newBtn.addEventListener('click', function () {
+      const title = window.prompt('Title for the new note');
+      if (!title || !title.trim()) return;
+      list = ECU.notes.create(list, title, '', Math.floor(Date.now() / 1000));
+      setDirty(true);
+      select(list.length - 1);
+      body.focus();
+    });
+
+    exportBtn.addEventListener('click', function () {
+      // A download the user starts; nothing is kept in the browser.
+      const blob = new Blob([ECU.notes.serialize(list)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = h('a', { href: url, download: 'ecu-notes.json' });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      setDirty(false);
+      statusEl.className = 'status ok';
+      statusEl.textContent = '✓ Exported. Bring it back to the drive with `ecu notes import ecu-notes.json --overwrite`.';
+    });
+
+    search.addEventListener('input', renderList);
+    window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+    return h('section', { class: 'panel-body' }, [
+      h('h2', { text: 'Notes' }),
+      h('p', { class: 'lede', text: 'Read and edit the notes from your ECU drive. This page stores nothing: changes stay here until you export a notes file.' }),
+      h('div', { class: 'row' }, [importBtn, newBtn, exportBtn, fileInput]),
+      statusEl,
+      field('Search', search, searchId),
+      h('div', { class: 'notes-grid' }, [listEl, h('div', { class: 'notes-editor' }, [titleEl, body])])
+    ]);
+  }
+
   const PANELS = [
     { id: 'overview', title: 'Overview', build: buildOverview },
     { id: 'checksum', title: 'Checksum', build: buildChecksum },
     { id: 'json', title: 'JSON', build: buildJson },
     { id: 'units', title: 'Units', build: buildConverter },
+    { id: 'notes', title: 'Notes', build: buildNotes },
     { id: 'reference', title: 'Quick reference', build: buildReference }
   ];
 

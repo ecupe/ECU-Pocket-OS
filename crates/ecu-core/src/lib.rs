@@ -15,6 +15,7 @@ pub mod config;
 pub mod error;
 pub mod hash;
 pub mod logging;
+pub mod notes;
 
 pub use error::{CoreError, Result};
 

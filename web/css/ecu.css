@@ -532,3 +532,19 @@ dl.cmds .caution { color: var(--bad); font-size: .65rem; font-weight: 700; lette
   .gauge > i, .progress .bar > i { background: Highlight; }
   .themes button[aria-pressed="true"], .seg button[aria-pressed="true"] { outline: 2px solid Highlight; }
 }
+
+/* ---- Notes panel ---- */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.notes-grid { display: grid; grid-template-columns: minmax(12rem, 1fr) 2.2fr; gap: 1.25rem; margin-top: 1rem; }
+.notes-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); max-height: 60vh; overflow: auto; }
+.notes-list li { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--line); cursor: pointer; }
+.notes-list li:last-child { border-bottom: 0; }
+.notes-list li.selected { background: var(--line); box-shadow: inset 3px 0 0 var(--accent); }
+.notes-list li:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.notes-item-title { color: var(--text); }
+.notes-item-id { color: var(--dim); font-size: 0.8rem; font-family: var(--font-mono); }
+.notes-editor { display: flex; flex-direction: column; gap: 0.5rem; }
+.notes-title { margin: 0; letter-spacing: 0.04em; }
+.notes-body { min-height: 50vh; width: 100%; }
+@media (max-width: 720px) { .notes-grid { grid-template-columns: 1fr; } }
+

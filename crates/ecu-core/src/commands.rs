@@ -100,9 +100,9 @@ pub const COMMANDS: &[CommandInfo] = &[
     },
     CommandInfo {
         name: "notes",
-        summary: "Personal notes and knowledge base",
+        summary: "Personal notes on the drive: list, new, search, export",
         phase: 5,
-        available: false,
+        available: true,
     },
     CommandInfo {
         name: "vault",

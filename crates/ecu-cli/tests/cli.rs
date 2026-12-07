@@ -136,7 +136,7 @@ fn hash_match_mismatch_and_errors() {
 #[test]
 fn planned_commands_exit_3() {
     let home = TempDir::new().unwrap();
-    for c in ["network", "home", "notes", "vault", "ai"] {
+    for c in ["network", "home", "vault", "ai"] {
         ecu(&home)
             .arg(c)
             .assert()
@@ -479,4 +479,102 @@ fn files_summary_json() {
     assert_eq!(v["files"], 2);
     assert_eq!(v["bytes"], 3005);
     assert!(v["largest"][0]["path"].as_str().unwrap().ends_with("a.iso"));
+}
+
+// ------------------------------------------------------------------ ecu notes
+
+#[test]
+fn notes_lifecycle_on_the_drive() {
+    let home = TempDir::new().unwrap();
+    ecu(&home)
+        .args(["notes", "new", "Home lab", "--text", "pve at 192.168.1.10"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("home-lab"));
+    ecu(&home)
+        .args(["notes", "new", "Minecraft"])
+        .write_stdin("server on 11\n")
+        .assert()
+        .success();
+    ecu(&home)
+        .args(["notes", "append", "home-lab", "router 192.168.1.1"])
+        .assert()
+        .success();
+    ecu(&home)
+        .args(["notes", "show", "home-lab"])
+        .assert()
+        .success()
+        .stdout("# Home lab\n\npve at 192.168.1.10\nrouter 192.168.1.1\n");
+    ecu(&home)
+        .args(["notes", "search", "ROUTER"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("home-lab"));
+    ecu(&home)
+        .args(["notes", "search", "nothing-matches"])
+        .assert()
+        .code(1);
+    let out = ecu(&home)
+        .args(["notes", "list", "--json"])
+        .output()
+        .unwrap();
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v.as_array().unwrap().len(), 2);
+    assert!(
+        home.path().join("data/notes/home-lab.md").is_file(),
+        "plain Markdown on the drive"
+    );
+
+    // export -> import into a second home
+    let export = home.path().join("notes.json");
+    ecu(&home)
+        .arg("notes")
+        .arg("export")
+        .arg(&export)
+        .assert()
+        .success();
+    ecu(&home)
+        .arg("notes")
+        .arg("export")
+        .arg(&export)
+        .assert()
+        .code(1); // no overwrite without --force
+    let other = TempDir::new().unwrap();
+    ecu(&other)
+        .arg("notes")
+        .arg("import")
+        .arg(&export)
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("2 added"));
+
+    ecu(&home)
+        .args(["notes", "rm", "minecraft"])
+        .assert()
+        .success();
+    assert!(!home.path().join("data/notes/minecraft.md").exists());
+    assert!(
+        std::fs::read_dir(home.path().join("data/notes/.trash"))
+            .unwrap()
+            .count()
+            == 1,
+        "moved to trash, not erased"
+    );
+    ecu(&home)
+        .args(["notes", "show", "../config"])
+        .assert()
+        .code(1);
+}
+
+#[test]
+fn notes_need_a_portable_home() {
+    let out = Command::cargo_bin("ecu")
+        .unwrap()
+        .env_remove("ECU_HOME")
+        .env("NO_COLOR", "1")
+        .args(["notes", "list"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(4));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("ephemeral"));
 }

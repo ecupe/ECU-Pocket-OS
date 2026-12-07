@@ -45,6 +45,7 @@ pub fn draw(f: &mut Frame, app: &App) {
         Tab::System => draw_system(f, app, body, d),
         Tab::Hash => draw_hash(f, app, body),
         Tab::Tools => draw_tools(f, app, body),
+        Tab::Notes => draw_notes(f, app, body, d),
         Tab::Help => draw_help(f, app, body, d),
     }
     draw_rule(f, app, rule2);
@@ -108,7 +109,13 @@ fn draw_footer(f: &mut Frame, app: &App, area: Rect) {
             ("ctrl+u", "clear"),
         ],
         (Tab::Tools, Focus::Tool) => &[("esc", "done"), ("ctrl+u", "clear"), ("ctrl+c", "quit")],
-        (Tab::Tools, _) => &[("enter", "type text"), ("1-5", "tabs"), ("q", "quit")],
+        (Tab::Notes, _) => &[
+            ("↑↓", "select"),
+            ("r", "reload"),
+            ("1-6", "tabs"),
+            ("q", "quit"),
+        ],
+        (Tab::Tools, _) => &[("enter", "type text"), ("1-6", "tabs"), ("q", "quit")],
         (Tab::Hash, Focus::None) => &[
             ("enter", "file"),
             ("v", "verify"),
@@ -118,7 +125,7 @@ fn draw_footer(f: &mut Frame, app: &App, area: Rect) {
             ("q", "quit"),
         ],
         _ => &[
-            ("1-5", "tabs"),
+            ("1-6", "tabs"),
             ("t", "theme"),
             ("c", "density"),
             ("?", "help"),
@@ -715,13 +722,120 @@ fn draw_tools(f: &mut Frame, app: &App, area: Rect) {
     f.render_widget(Paragraph::new(lines), area);
 }
 
+/// Read-only notes viewer: list + preview. Editing happens in the ECU shell
+/// (`ecu notes new | edit | append`), so the dashboard never writes.
+fn draw_notes(f: &mut Frame, app: &App, area: Rect, d: Density) {
+    let t = &app.theme;
+    let v = &app.notes;
+    if let Some(msg) = &v.message {
+        f.render_widget(
+            Paragraph::new(section(
+                app,
+                "notes",
+                vec![Line::styled(msg.clone(), t.s_warn())],
+            )),
+            area,
+        );
+        return;
+    }
+    if v.items.is_empty() {
+        let lines = section(
+            app,
+            "notes",
+            vec![
+                Line::styled(
+                    if v.loaded {
+                        "no notes yet"
+                    } else {
+                        "press r to load notes"
+                    },
+                    t.s_text(),
+                ),
+                Line::styled(
+                    "create one in the ECU shell:  ecu notes new \"My first note\"",
+                    t.s_dim(),
+                ),
+            ],
+        );
+        f.render_widget(Paragraph::new(lines), area);
+        return;
+    }
+    let list_lines = |width: usize| -> Vec<Line<'static>> {
+        v.items
+            .iter()
+            .enumerate()
+            .map(|(i, n)| {
+                let selected = i == v.selected;
+                let marker = if selected {
+                    format!("{} ", app.glyphs.arrow)
+                } else {
+                    "  ".into()
+                };
+                let style = if selected {
+                    t.s_accent().add_modifier(Modifier::BOLD)
+                } else {
+                    t.s_text()
+                };
+                Line::from(vec![
+                    Span::styled(marker, t.s_accent()),
+                    Span::styled(truncate_middle(&n.title, width.saturating_sub(3)), style),
+                ])
+            })
+            .collect()
+    };
+    let id = v
+        .items
+        .get(v.selected)
+        .map(|n| n.id.clone())
+        .unwrap_or_default();
+    let preview_title = format!("{id}  ·  edit: ecu notes edit {id}");
+    if d == Density::Expanded {
+        let [l, _, r] = Layout::horizontal([
+            Constraint::Percentage(32),
+            Constraint::Length(3),
+            Constraint::Fill(1),
+        ])
+        .areas(area);
+        let mut left = section(
+            app,
+            &format!("notes ({})", v.items.len()),
+            list_lines(l.width as usize),
+        );
+        left.truncate(l.height as usize);
+        f.render_widget(Paragraph::new(left), l);
+        let [head, body] = Layout::vertical([Constraint::Length(2), Constraint::Fill(1)]).areas(r);
+        f.render_widget(Paragraph::new(Line::styled(preview_title, t.s_dim())), head);
+        f.render_widget(
+            Paragraph::new(v.body.clone())
+                .style(t.s_text())
+                .wrap(Wrap { trim: false }),
+            body,
+        );
+    } else {
+        let rows = (v.items.len() as u16 + 2).min(area.height / 2);
+        let [top, bottom] =
+            Layout::vertical([Constraint::Length(rows), Constraint::Fill(1)]).areas(area);
+        f.render_widget(
+            Paragraph::new(section(app, "notes", list_lines(top.width as usize))),
+            top,
+        );
+        let mut lines = vec![Line::styled(preview_title, t.s_dim())];
+        lines.extend(
+            v.body
+                .lines()
+                .map(|l| Line::styled(l.to_owned(), t.s_text())),
+        );
+        f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), bottom);
+    }
+}
+
 fn draw_help(f: &mut Frame, app: &App, area: Rect, d: Density) {
     let t = &app.theme;
     let keys = vec![
         kv(
             t,
-            "1 2 3 4 5",
-            "overview · system · hash · tools · help",
+            "1 … 6",
+            "overview · system · hash · tools · notes · help",
             12,
         ),
         kv(t, "tab / ← →", "next / previous tab", 12),

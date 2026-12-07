@@ -79,8 +79,8 @@ pub enum Cmd {
     Dev(DevArgs),
     /// Read-only folder summary: total size, largest files, types.
     Files(FilesArgs),
-    /// [planned · Phase 5] Personal notes.
-    Notes(PlannedArgs),
+    /// Personal notes stored on the portable drive (Markdown files).
+    Notes(NotesArgs),
     /// [planned · Phase 8] Encrypted personal storage.
     Vault(PlannedArgs),
     /// [planned · Phase 9] Optional offline AI assistant.
@@ -327,6 +327,58 @@ pub struct FilesArgs {
     pub top: usize,
     #[arg(long)]
     pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct NotesArgs {
+    #[command(subcommand)]
+    pub command: Option<NotesCmd>,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum NotesCmd {
+    /// List notes, most recent first (default).
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Create a note (text from --text, piped input, or --edit).
+    New {
+        title: String,
+        /// Note text.
+        #[arg(long, short)]
+        text: Option<String>,
+        /// Open the new note in a text editor.
+        #[arg(long)]
+        edit: bool,
+    },
+    /// Print a note.
+    Show { id: String },
+    /// Open a note in a text editor (Notepad on Windows, $EDITOR elsewhere).
+    Edit { id: String },
+    /// Add text to the end of a note.
+    Append { id: String, text: Option<String> },
+    /// Search titles and text (case-insensitive); exit code 1 when nothing matches.
+    Search {
+        query: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Move a note to the notes trash (data/notes/.trash).
+    Rm { id: String },
+    /// Export all notes to a JSON file the browser dashboard can open.
+    Export {
+        file: PathBuf,
+        #[arg(long)]
+        force: bool,
+    },
+    /// Import notes from an export file (existing notes are kept).
+    Import {
+        file: PathBuf,
+        /// Replace notes that already exist (old text goes to the trash).
+        #[arg(long)]
+        overwrite: bool,
+    },
 }
 
 #[derive(Debug, Args)]

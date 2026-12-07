@@ -609,7 +609,100 @@
     return (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)) + ' ' + names[i];
   }
 
-  const api = { version: '1.0.1', sha256: sha256, digest: digest, units: units, json: json, formatBytes: formatBytes };
+  /* ---------------------------------------------------------------- */
+  /* Notes: the same "ecu-notes" export format as `ecu notes export`.   */
+  /* Nothing is stored in the browser; notes live on the ECU drive.     */
+  /* ---------------------------------------------------------------- */
+  const notes = (function () {
+    const FORMAT = 'ecu-notes';
+    const VERSION = 1;
+    const MAX_NOTE = 1024 * 1024; // same 1 MiB limit as the CLI
+    const RESERVED = ['con', 'prn', 'aux', 'nul'].concat(
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return 'com' + n; }),
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return 'lpt' + n; }));
+
+    /** Same rules as ecu-core's slugify: letters/digits joined by '-', max 60. */
+    function slugify(title) {
+      let s = '';
+      for (const ch of String(title).toLowerCase()) {
+        if (/[\p{L}\p{N}]/u.test(ch)) s += ch;
+        else if (s && s[s.length - 1] !== '-') s += '-';
+      }
+      s = Array.from(s.replace(/-+$/, '')).slice(0, 60).join('').replace(/-+$/, '');
+      if (!s) s = 'note';
+      if (RESERVED.indexOf(s) >= 0) s = 'note-' + s;
+      return s;
+    }
+
+    function validId(id) {
+      return typeof id === 'string' && id.length > 0 && Array.from(id).length <= 70 &&
+        /^[\p{L}\p{N}][\p{L}\p{N}-]*$/u.test(id);
+    }
+
+    function titleOf(body, id) {
+      const first = String(body).split('\n').map(function (l) { return l.trim(); }).find(function (l) { return l; });
+      if (!first) return id;
+      if (first[0] === '#') return first.replace(/^#+/, '').trim();
+      return Array.from(first).slice(0, 80).join('');
+    }
+
+    /** Parse an export file. Returns {ok:true, notes, skipped} or {ok:false, error}. */
+    function parseExport(text) {
+      let doc;
+      try { doc = JSON.parse(text); } catch (e) { return { ok: false, error: 'not a JSON file' }; }
+      if (!doc || doc.format !== FORMAT) return { ok: false, error: 'not an ECU notes export (format must be "ecu-notes")' };
+      if (typeof doc.version !== 'number' || doc.version > VERSION) return { ok: false, error: 'unsupported export version ' + doc.version };
+      if (!Array.isArray(doc.notes)) return { ok: false, error: 'export has no notes list' };
+      const out = [];
+      const seen = {};
+      let skipped = 0;
+      doc.notes.forEach(function (n) {
+        if (!n || typeof n.body !== 'string' || n.body.length > MAX_NOTE) { skipped++; return; }
+        const title = typeof n.title === 'string' && n.title.trim() ? n.title : titleOf(n.body, 'note');
+        let id = validId(n.id) ? n.id : slugify(title);
+        let base = id, k = 2;
+        while (seen[id]) { id = base + '-' + k; k++; }
+        seen[id] = true;
+        out.push({ id: id, title: titleOf(n.body, id) || title, modified: Number(n.modified) || 0, body: n.body });
+      });
+      return { ok: true, notes: out, skipped: skipped };
+    }
+
+    /** Serialize notes to the export format (same shape the CLI writes). */
+    function serialize(list) {
+      return JSON.stringify({
+        format: FORMAT,
+        version: VERSION,
+        notes: list.map(function (n) { return { id: n.id, title: titleOf(n.body, n.id), modified: n.modified || 0, body: n.body }; })
+      }, null, 2);
+    }
+
+    /** New note with a unique id; body gets a "# Title" heading like the CLI. */
+    function create(list, title, body, nowSecs) {
+      const t = String(title).trim();
+      if (!t) throw new Error('a note needs a title');
+      const base = slugify(t);
+      let id = base, k = 2;
+      const ids = {};
+      list.forEach(function (n) { ids[n.id] = true; });
+      while (ids[id]) { id = base + '-' + k; k++; }
+      const text = String(body || '').trim();
+      const note = { id: id, title: t, modified: nowSecs || 0, body: '# ' + t + '\n' + (text ? '\n' + text + '\n' : '') };
+      return list.concat([note]);
+    }
+
+    /** Case-insensitive filter on title and body. */
+    function search(list, query) {
+      const q = String(query || '').toLowerCase().trim();
+      if (!q) return list.slice();
+      return list.filter(function (n) { return n.title.toLowerCase().indexOf(q) >= 0 || n.body.toLowerCase().indexOf(q) >= 0; });
+    }
+
+    return { FORMAT: FORMAT, VERSION: VERSION, slugify: slugify, validId: validId, titleOf: titleOf,
+      parseExport: parseExport, serialize: serialize, create: create, search: search };
+  })();
+
+  const api = { version: '1.0.1', sha256: sha256, digest: digest, units: units, json: json, notes: notes, formatBytes: formatBytes };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) {

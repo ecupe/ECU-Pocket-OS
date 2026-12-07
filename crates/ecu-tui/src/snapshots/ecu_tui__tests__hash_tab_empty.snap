@@ -4,7 +4,7 @@ expression: "screen(&render(&app, 100, 30))"
 ---
 "  ▲ MECU  ECU ▸ POCKET OS   v1.0.1                                                      ● PORTABLE  "
 "  ────────────────────────────────────────────────────────────────────────────────────────────────  "
-"  overview    system    HASH    tools    help                                                       "
+"  overview    system    HASH    tools    notes    help                                              "
 "                                                                                                    "
 "  F I L E                                                                                           "
 "  ▸ press enter, then type or paste a path                                                          "
