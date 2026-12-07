@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!--
+  ECU Pocket OS — offline dashboard. (c) MECU Interactive. All rights reserved.
+  v0.1.0 Developer Alpha.
+
+  Privacy: this page makes no network requests. The Content-Security-Policy
+  below blocks everything except files next to this one (no CDN, no remote
+  fonts, no inline script). Nothing is written to localStorage or cookies.
+  Classic <script> tags (not ES modules) so it also works from file://.
+-->
+<html lang="en" data-theme="phosphor">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#000000">
+  <title>ECU · POCKET OS — MECU INTERACTIVE</title>
+  <link rel="icon" type="image/png" href="assets/mecu-emblem.png">
+  <link rel="stylesheet" href="css/ecu.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="app">
+    <noscript>
+      <p class="noscript">ECU POCKET OS needs JavaScript for this dashboard. Everything runs locally in your browser and nothing is sent anywhere.</p>
+    </noscript>
+  </div>
+  <script src="js/lib.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
