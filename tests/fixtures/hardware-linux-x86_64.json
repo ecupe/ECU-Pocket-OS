@@ -1,15 +1,54 @@
 {
   "source": "",
-  "os": { "name": "Ubuntu", "version": "24.04", "long_version": "Linux (Ubuntu 24.04)", "kernel": "6.8.0", "distribution_id": "ubuntu" },
+  "os": {
+    "name": "Ubuntu",
+    "version": "24.04",
+    "long_version": "Linux (Ubuntu 24.04)",
+    "kernel": "6.8.0",
+    "distribution_id": "ubuntu"
+  },
   "uptime_secs": 273600,
   "cpu": {
-    "brand": "Example 4-Core Server Processor", "vendor": "ExampleVendor", "arch": "x86_64",
-    "logical_cores": 4, "physical_cores": 4, "frequency_mhz": 2400, "usage_percent": 3.2,
-    "per_core_percent": [2.0, 5.5, 1.0, 4.3]
+    "brand": "Example 4-Core Server Processor",
+    "vendor": "ExampleVendor",
+    "arch": "x86_64",
+    "logical_cores": 4,
+    "physical_cores": 4,
+    "frequency_mhz": 2400,
+    "usage_percent": 3.2,
+    "per_core_percent": [
+      2.0,
+      5.5,
+      1.0,
+      4.3
+    ]
   },
-  "memory": { "total": 8589934592, "used": 2147483648, "available": 6442450944, "swap_total": 0, "swap_used": 0 },
+  "memory": {
+    "total": 8589934592,
+    "used": 2147483648,
+    "available": 6442450944,
+    "swap_total": 0,
+    "swap_used": 0
+  },
   "disks": [
-    { "mount_point": "/", "file_system": "ext4", "kind": "SSD", "removable": false, "total": 107374182400, "available": 64424509440 }
+    {
+      "mount_point": "/",
+      "file_system": "ext4",
+      "kind": "SSD",
+      "removable": false,
+      "total": 107374182400,
+      "available": 64424509440
+    }
   ],
-  "temperatures": [ { "label": "Package id 0", "celsius": 41.0 } ]
+  "temperatures": [
+    {
+      "label": "Package id 0",
+      "celsius": 41.0
+    }
+  ],
+  "battery": {
+    "percent": 76.0,
+    "state": "discharging",
+    "time_remaining_secs": 9000
+  }
 }

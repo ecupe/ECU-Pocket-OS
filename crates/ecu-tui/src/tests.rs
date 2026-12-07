@@ -123,7 +123,25 @@ fn system_tab_expanded() {
     assert!(s.contains("S T O R A G E"));
     assert!(s.contains("exFAT · removable"));
     assert!(s.contains("not exposed by this OS"));
+    assert!(s.contains("G R A P H I C S") && s.contains("Example Graphics 8GB"));
+    assert!(s.contains("U S B   D E V I C E S") && s.contains("1234:0001  Example Keyboard"));
+    assert!(
+        !s.contains("B A T T E R Y"),
+        "desktop fixture has no battery"
+    );
     insta::assert_snapshot!(s);
+}
+
+#[test]
+fn system_tab_shows_battery_when_present() {
+    let mut app = app_with(GlyphLevel::Basic, "hardware-linux-x86_64");
+    app.tab = Tab::System;
+    let s = screen(&render(&app, 100, 40));
+    assert!(s.contains("B A T T E R Y"));
+    assert!(
+        s.contains("76%") && s.contains("discharging") && s.contains("2h 30m left"),
+        "{s}"
+    );
 }
 
 #[test]

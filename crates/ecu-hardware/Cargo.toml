@@ -11,9 +11,11 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+nusb = "0.2"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.156"
-sysinfo = { version = "0.40.5", default-features = false, features = ["system", "disk", "component"] }
+starship-battery = "0.12"
+sysinfo = { version = "0.40.5", default-features = false, features = ["system", "disk", "component", "gpu"] }
 
 [dev-dependencies]
 serde_json = "1.0.156"

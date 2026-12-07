@@ -128,8 +128,11 @@ pub struct PlannedArgs {
 pub enum Section {
     Os,
     Cpu,
+    Gpu,
     Memory,
     Disks,
+    Battery,
+    Usb,
     Temps,
 }
 

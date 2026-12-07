@@ -20,6 +20,9 @@ pub fn run(ctx: &Context, args: &HardwareArgs) -> CmdResult {
             Some(Section::Memory) => serde_json::to_value(&snap.memory)?,
             Some(Section::Disks) => serde_json::to_value(&snap.disks)?,
             Some(Section::Temps) => serde_json::to_value(&snap.temperatures)?,
+            Some(Section::Gpu) => serde_json::to_value(&snap.gpus)?,
+            Some(Section::Battery) => serde_json::to_value(&snap.battery)?,
+            Some(Section::Usb) => serde_json::to_value(&snap.usb)?,
         };
         println!("{}", serde_json::to_string_pretty(&value)?);
         return Ok(exit::OK);
@@ -35,11 +38,20 @@ pub fn run(ctx: &Context, args: &HardwareArgs) -> CmdResult {
     if show(Section::Cpu) {
         print_cpu(s, &snap);
     }
+    if show(Section::Gpu) {
+        print_gpus(s, &snap);
+    }
     if show(Section::Memory) {
         print_memory(s, &snap);
     }
     if show(Section::Disks) {
         print_disks(s, &snap);
+    }
+    if show(Section::Battery) {
+        print_battery(s, &snap);
+    }
+    if show(Section::Usb) {
+        print_usb(s, &snap);
     }
     if show(Section::Temps) {
         print_temps(s, &snap);
@@ -141,6 +153,53 @@ fn print_disks(s: &Style, snap: &HardwareSnapshot) {
             format_bytes(d.total),
             s.dim(&format!("{}{tag}", d.file_system))
         );
+    }
+    println!();
+}
+
+fn print_gpus(s: &Style, snap: &HardwareSnapshot) {
+    println!("{}", s.label("graphics", 0));
+    if snap.gpus.is_empty() {
+        println!("  {}", s.dim("no graphics adapter reported"));
+    }
+    for g in &snap.gpus {
+        let mem = g
+            .memory_total
+            .map(|m| format!("  {}", s.dim(&format_bytes(m))))
+            .unwrap_or_default();
+        println!("  {}{mem}", g.name);
+    }
+    println!();
+}
+
+fn print_battery(s: &Style, snap: &HardwareSnapshot) {
+    println!("{}", s.label("battery", 0));
+    match &snap.battery {
+        None => println!("  {}", s.dim("no battery (desktop or not reported)")),
+        Some(b) => {
+            let state = format!("{:?}", b.state).to_lowercase();
+            let eta = b
+                .time_remaining_secs
+                .map(|t| format!(" {} {} left", s.dot(), format_uptime(t)))
+                .unwrap_or_default();
+            println!(
+                "  {} {:>5.1}%  {}{eta}",
+                s.gauge(f64::from(b.percent) / 100.0, 28),
+                b.percent,
+                s.dim(&state)
+            );
+        }
+    }
+    println!();
+}
+
+fn print_usb(s: &Style, snap: &HardwareSnapshot) {
+    println!("{}", s.label("usb devices", 0));
+    if snap.usb.is_empty() {
+        println!("  {}", s.dim("no USB devices reported"));
+    }
+    for d in &snap.usb {
+        println!("  {}  {}", s.dim(&d.id()), d.display_name());
     }
     println!();
 }

@@ -1,16 +1,86 @@
 {
   "source": "",
-  "os": { "name": "Windows", "version": "11 (26200)", "long_version": "Windows 11 Home", "kernel": "26200", "distribution_id": "windows" },
+  "os": {
+    "name": "Windows",
+    "version": "11 (26200)",
+    "long_version": "Windows 11 Home",
+    "kernel": "26200",
+    "distribution_id": "windows"
+  },
   "uptime_secs": 11520,
   "cpu": {
-    "brand": "Example 8-Core Desktop Processor", "vendor": "ExampleVendor", "arch": "x86_64",
-    "logical_cores": 16, "physical_cores": 8, "frequency_mhz": 3800, "usage_percent": 12.5,
-    "per_core_percent": [8.0, 22.0, 3.5, 41.0, 12.0, 5.0, 9.5, 18.0, 2.0, 11.0, 7.5, 30.0, 4.0, 15.0, 6.0, 10.0]
+    "brand": "Example 8-Core Desktop Processor",
+    "vendor": "ExampleVendor",
+    "arch": "x86_64",
+    "logical_cores": 16,
+    "physical_cores": 8,
+    "frequency_mhz": 3800,
+    "usage_percent": 12.5,
+    "per_core_percent": [
+      8.0,
+      22.0,
+      3.5,
+      41.0,
+      12.0,
+      5.0,
+      9.5,
+      18.0,
+      2.0,
+      11.0,
+      7.5,
+      30.0,
+      4.0,
+      15.0,
+      6.0,
+      10.0
+    ]
   },
-  "memory": { "total": 34037563392, "used": 10522669875, "available": 23514893517, "swap_total": 8589934592, "swap_used": 536870912 },
+  "memory": {
+    "total": 34037563392,
+    "used": 10522669875,
+    "available": 23514893517,
+    "swap_total": 8589934592,
+    "swap_used": 536870912
+  },
   "disks": [
-    { "mount_point": "C:\\", "file_system": "NTFS", "kind": "SSD", "removable": false, "total": 1000204886016, "available": 160062210048 },
-    { "mount_point": "E:\\", "file_system": "exFAT", "kind": "unknown", "removable": true, "total": 32010928128, "available": 31876710400 }
+    {
+      "mount_point": "C:\\",
+      "file_system": "NTFS",
+      "kind": "SSD",
+      "removable": false,
+      "total": 1000204886016,
+      "available": 160062210048
+    },
+    {
+      "mount_point": "E:\\",
+      "file_system": "exFAT",
+      "kind": "unknown",
+      "removable": true,
+      "total": 32010928128,
+      "available": 31876710400
+    }
   ],
-  "temperatures": []
+  "temperatures": [],
+  "gpus": [
+    {
+      "name": "Example Graphics 8GB",
+      "vendor": "ExampleVendor",
+      "memory_total": 8589934592
+    }
+  ],
+  "usb": [
+    {
+      "vendor_id": 4660,
+      "product_id": 1,
+      "manufacturer": "Example",
+      "product": "Keyboard"
+    },
+    {
+      "vendor_id": 4660,
+      "product_id": 2,
+      "manufacturer": null,
+      "product": "Example Mouse"
+    }
+  ],
+  "battery": null
 }

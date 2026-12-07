@@ -380,7 +380,35 @@ fn draw_system(f: &mut Frame, app: &App, area: Rect, d: Density) {
         ]));
     }
     lines.extend(section(app, "processor", cpu));
+    if !s.gpus.is_empty() {
+        let gpus = s
+            .gpus
+            .iter()
+            .map(|g| {
+                let mem = g
+                    .memory_total
+                    .map(|m| format!("  {}", format_bytes(m)))
+                    .unwrap_or_default();
+                Line::from(vec![
+                    Span::styled(g.name.clone(), t.s_text()),
+                    Span::styled(mem, t.s_dim()),
+                ])
+            })
+            .collect();
+        lines.extend(section(app, "graphics", gpus));
+    }
     lines.extend(section(app, "memory", memory_lines(app, w)));
+    if let Some(b) = &s.battery {
+        let mut spans = gauge(t, &app.glyphs, f64::from(b.percent) / 100.0, 28);
+        let state = format!("{:?}", b.state).to_lowercase();
+        let eta = b
+            .time_remaining_secs
+            .map(|secs| format!(" {} {} left", app.glyphs.dot, format_uptime(secs)))
+            .unwrap_or_default();
+        spans.push(Span::styled(format!("  {:.0}%", b.percent), t.s_text()));
+        spans.push(Span::styled(format!("  {state}{eta}"), t.s_dim()));
+        lines.extend(section(app, "battery", vec![Line::from(spans)]));
+    }
 
     let mut disks = vec![];
     let gw = 16usize;
@@ -435,6 +463,29 @@ fn draw_system(f: &mut Frame, app: &App, area: Rect, d: Density) {
             .collect()
     };
     lines.extend(section(app, "sensors", temps));
+
+    if d == Density::Expanded && !s.usb.is_empty() {
+        let shown = s.usb.len().min(8);
+        let mut usb: Vec<Line> = s.usb[..shown]
+            .iter()
+            .map(|u| {
+                Line::from(vec![
+                    Span::styled(format!("{}  ", u.id()), t.s_dim()),
+                    Span::styled(
+                        truncate_middle(&u.display_name(), w.saturating_sub(12)),
+                        t.s_text(),
+                    ),
+                ])
+            })
+            .collect();
+        if s.usb.len() > shown {
+            usb.push(Line::styled(
+                format!("+{} more · ecu hardware usb", s.usb.len() - shown),
+                t.s_dim(),
+            ));
+        }
+        lines.extend(section(app, "usb devices", usb));
+    }
     f.render_widget(Paragraph::new(lines), area);
 }
 

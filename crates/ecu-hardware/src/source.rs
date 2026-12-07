@@ -1,6 +1,8 @@
 use std::path::Path;
 
-use sysinfo::{Components, DiskKind, Disks, System};
+use std::time::{Duration, Instant};
+
+use sysinfo::{Components, DiskKind, Disks, Gpus, System};
 
 use crate::model::*;
 
@@ -18,7 +20,15 @@ pub struct SysinfoSource {
     disks: Option<Disks>,
     components: Option<Components>,
     samples: u32,
+    /// GPUs, battery and USB change rarely and are slower to query, so they
+    /// are refreshed at most every SLOW_REFRESH.
+    gpus: Vec<GpuInfo>,
+    battery: Option<BatteryInfo>,
+    usb: Vec<UsbDevice>,
+    slow_at: Option<Instant>,
 }
+
+const SLOW_REFRESH: Duration = Duration::from_secs(10);
 
 impl SysinfoSource {
     /// Initialise and take a first sample. Never panics: any subsystem the OS
@@ -29,6 +39,10 @@ impl SysinfoSource {
             disks: Disks::new_with_refreshed_list().ok(),
             components: Components::new_with_refreshed_list().ok(),
             samples: 0,
+            gpus: vec![],
+            battery: None,
+            usb: vec![],
+            slow_at: None,
         };
         s.refresh();
         s
@@ -61,6 +75,12 @@ impl HardwareSource for SysinfoSource {
         }
         if let Some(c) = self.components.as_mut() {
             c.refresh(true);
+        }
+        if self.slow_at.is_none_or(|t| t.elapsed() >= SLOW_REFRESH) {
+            self.gpus = read_gpus();
+            self.battery = read_battery();
+            self.usb = read_usb();
+            self.slow_at = Some(Instant::now());
         }
         self.samples = self.samples.saturating_add(1);
     }
@@ -155,8 +175,92 @@ impl HardwareSource for SysinfoSource {
             memory,
             disks,
             temperatures,
+            gpus: self.gpus.clone(),
+            battery: self.battery.clone(),
+            usb: self.usb.clone(),
         }
     }
+}
+
+fn read_gpus() -> Vec<GpuInfo> {
+    let Ok(gpus) = Gpus::new_with_refreshed_list() else {
+        return vec![];
+    };
+    let mut out: Vec<GpuInfo> = gpus
+        .iter()
+        .filter_map(|g| {
+            let name = g.model()?.trim().to_owned();
+            (!name.is_empty()).then(|| GpuInfo {
+                name,
+                vendor: g
+                    .vendor()
+                    .map(|v| v.trim().to_owned())
+                    .filter(|v| !v.is_empty()),
+                memory_total: g.total_memory().filter(|m| *m > 0),
+            })
+        })
+        .collect();
+    out.dedup_by(|a, b| a.name == b.name);
+    out
+}
+
+fn read_battery() -> Option<BatteryInfo> {
+    use starship_battery::units::ratio::percent;
+    use starship_battery::units::time::second;
+
+    let manager = starship_battery::Manager::new().ok()?;
+    let battery = manager.batteries().ok()?.flatten().next()?;
+    let state = match battery.state() {
+        starship_battery::State::Charging => BatteryState::Charging,
+        starship_battery::State::Discharging => BatteryState::Discharging,
+        starship_battery::State::Full => BatteryState::Full,
+        starship_battery::State::Empty => BatteryState::Empty,
+        starship_battery::State::Paused => BatteryState::Paused,
+        _ => BatteryState::Unknown,
+    };
+    let remaining = match state {
+        BatteryState::Charging => battery.time_to_full(),
+        BatteryState::Discharging => battery.time_to_empty(),
+        _ => None,
+    };
+    Some(BatteryInfo {
+        percent: battery.state_of_charge().get::<percent>().clamp(0.0, 100.0),
+        state,
+        time_remaining_secs: remaining
+            .map(|t| t.get::<second>())
+            .filter(|s| s.is_finite() && *s > 0.0)
+            .map(|s| s as u64),
+    })
+}
+
+fn read_usb() -> Vec<UsbDevice> {
+    use nusb::MaybeFuture;
+
+    let Ok(devices) = nusb::list_devices().wait() else {
+        return vec![];
+    };
+    let mut out: Vec<UsbDevice> = devices
+        // Class 9 = hubs (including root hubs): infrastructure, not devices.
+        .filter(|d| d.class() != 9)
+        .map(|d| UsbDevice {
+            vendor_id: d.vendor_id(),
+            product_id: d.product_id(),
+            manufacturer: d
+                .manufacturer_string()
+                .map(|s| s.trim().to_owned())
+                .filter(|s| !s.is_empty()),
+            product: d
+                .product_string()
+                .map(|s| s.trim().to_owned())
+                .filter(|s| !s.is_empty()),
+        })
+        .collect();
+    out.sort_by(|a, b| {
+        a.display_name()
+            .to_lowercase()
+            .cmp(&b.display_name().to_lowercase())
+    });
+    out
 }
 
 /// Deterministic source loaded from a JSON fixture (tests, demos, and
