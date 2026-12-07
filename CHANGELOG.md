@@ -19,6 +19,9 @@ see docs/compatibility.md.
 - Exit code 4: disabled by settings or refused by policy.
 
 ### Changed
+- Double-click launchers: `ECU.cmd` now opens ECU in its own Windows Terminal window
+  (120×36, titled "ECU Pocket OS") when Windows Terminal is installed, falling back to the
+  console. New `ECU.command` opens ECU in Terminal.app from macOS Finder.
 - Channel is now **stable**: shown in the intro, `ecu version` and START-HERE.txt.
 - `unsafe_code` lint is now `deny` (was `forbid`). The only exception is the Windows ICMP FFI
   module in ecu-sec.

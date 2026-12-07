@@ -26,6 +26,9 @@ OUT = DIST / "ECU"
 DOCS = ["README.md", "PRIVACY.md", "SECURITY.md", "CHANGELOG.md", "THIRD-PARTY-NOTICES.md", "LICENSE"]
 DOC_DIR_FILES = ["compatibility.md", "usb-layout.md", "building.md", "storage-budget.md"]
 
+# Files that must keep the exec bit inside the zip (Linux/macOS).
+EXECUTABLES = ("ecu", "ecu.sh", "ECU.command")
+
 TRIPLES = {
     "x86_64-pc-windows-msvc": "windows-x86_64",
     "aarch64-pc-windows-msvc": "windows-aarch64",
@@ -118,10 +121,11 @@ def main() -> int:
         if (ROOT / "docs" / name).is_file():
             shutil.copy2(ROOT / "docs" / name, OUT / "docs" / name)
     # Normalise launcher line endings regardless of how git checked them out.
-    for name, eol in (("ECU.cmd", b"\r\n"), ("ecu.sh", b"\n")):
+    for name, eol in (("ECU.cmd", b"\r\n"), ("ecu.sh", b"\n"), ("ECU.command", b"\n")):
         raw = (ROOT / "scripts" / "launchers" / name).read_bytes()
         (OUT / name).write_bytes(eol.join(raw.replace(b"\r\n", b"\n").split(b"\n")))
-    (OUT / "ecu.sh").chmod(0o755)
+    for name in ("ecu.sh", "ECU.command"):
+        (OUT / name).chmod(0o755)
 
     (OUT / "ecu.portable").write_text(
         f"# ECU Pocket OS portable marker — MECU Interactive\n"
@@ -146,9 +150,10 @@ Your digital toolkit. Everywhere.
 
 Nothing on this drive runs by itself. Start it yourself:
 
-  Windows        double-click ECU.cmd  (or run ECU.cmd help in a terminal)
-  Linux / macOS  ./ecu.sh              (macOS: see docs/compatibility.md about Gatekeeper)
-  Any browser    open web/index.html   (works without installing anything)
+  Windows        double-click ECU.cmd       opens in Windows Terminal if installed
+  macOS          double-click ECU.command   opens in Terminal (first time: Control-click > Open)
+  Linux          ./ecu.sh in a terminal     (or "Run in Terminal" from your file manager)
+  Any browser    open web/index.html        works without installing anything
 
 Builds in this package: {platforms}
 
@@ -176,7 +181,7 @@ Verify the download: SHA256SUMS.txt lists a checksum for every file
                 if p.is_dir():
                     continue
                 info = zipfile.ZipInfo.from_file(p, arc.as_posix())
-                if p.name in ("ecu", "ecu.sh"):
+                if p.name in EXECUTABLES:
                     info.external_attr = (0o755 & 0xFFFF) << 16
                 with p.open("rb") as f:
                     z.writestr(info, f.read(), zipfile.ZIP_DEFLATED)

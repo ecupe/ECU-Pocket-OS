@@ -39,6 +39,8 @@ A cell changes only with evidence: a test log, a CI run, or a manual check recor
 
 - **Linux `noexec` mounts.** Some distros mount removable media `noexec`. Copy `bin/linux-<arch>/ecu`
   to your home folder and run it from there with `--home /media/<you>/<drive>/ECU`.
+- **macOS launcher.** Double-clicking `ECU.command` opens Terminal.app. For a downloaded copy, the
+  first time, Control-click it, choose **Open**, and confirm.
 - **macOS Gatekeeper.** Unsigned binaries are quarantined. After reviewing the checksum,
   `xattr -d com.apple.quarantine bin/macos-*/ecu` removes the quarantine for that file only.
 - **Legacy Windows console.** Fonts such as Consolas lack braille glyphs. ECU detects this (no

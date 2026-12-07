@@ -23,12 +23,14 @@ See [docs/compatibility.md](docs/compatibility.md) for what has actually been te
 ## Quick start (from the USB drive)
 
 ```
-Windows        double-click ECU.cmd
-Linux/macOS    ./ecu.sh
+Windows        double-click ECU.cmd       → opens in Windows Terminal (falls back to the console)
+macOS          double-click ECU.command   → opens in Terminal.app
+Linux          ./ecu.sh
 Any browser    open web/index.html
 ```
 
-Nothing runs automatically when you insert the drive.
+Nothing runs automatically when you insert the drive. No operating system allows that for USB
+drives, and ECU's rules forbid it. One double-click is as close as it gets.
 
 ## Commands
 
