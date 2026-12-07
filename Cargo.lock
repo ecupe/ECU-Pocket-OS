@@ -471,6 +471,7 @@ dependencies = [
  "ecu-platform",
  "insta",
  "ratatui",
+ "tempfile",
 ]
 
 [[package]]

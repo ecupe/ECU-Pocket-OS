@@ -1,0 +1,28 @@
+---
+source: crates/ecu-tui/src/tests.rs
+expression: s
+---
+"                          ▄           ▄███▀▄▄        ▄                          "
+"                         ████▄       ▄████▀▀▀▀█   ▄████                         "
+"                       ▄███████▄   ▄▄████       ▄███████▄                       "
+"                      ▄█▀█████████▄███▄██ ▄█ ▄█████████▀█▄                      "
+"                     ▄▀▄███████████▄▀██████▀▄███████████▄▀▄                     "
+"                      ▄███▄██████████▄▀▀█▀███████████▄▀██▄                      "
+"                     ███▀▄███████ ▀████  ████▀ ███████▄▀███                     "
+"                    ▄█▀▄███▀▄███    ▀██████▀    ███▄▀███▄▀█▄                    "
+"                    ▀ ▄███▀▄███▀      ▀██▀      ▀███▄▀███▄ ▀                    "
+"                      ███▀▄█▀                      ▀█▄▀███                      "
+"                     █▀                                  ▀█                     "
+"                                                                                "
+"                         M E C U   I N T E R A C T I V E                        "
+"                                                                                "
+"                        ────────────────────────────────                        "
+"                                 ECU · POCKET OS                                "
+"                            v0.1.0 · developer alpha                            "
+"                                                                                "
+"                        YOUR DIGITAL TOOLKIT. EVERYWHERE.                       "
+"                                                                                "
+"                  platform  windows · x86_64                ok                  "
+"                  home      E:\ECU (portable)               ok                  "
+"                  hardware  16 threads · 31.7 GiB           ok                  "
+"                  terminal  truecolor · unicode             ok                  "

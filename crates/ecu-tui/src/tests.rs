@@ -1,0 +1,249 @@
+//! Rendering tests with Ratatui's TestBackend and fixture data. Snapshots are
+//! text-only (styles are not captured) and live in `src/snapshots/`.
+
+use std::path::PathBuf;
+use std::time::Duration;
+
+use ecu_core::config::{Config, LayoutMode, LoadedConfig};
+use ecu_hardware::FixtureSource;
+use ecu_platform::home::{HomeMode, HomeSource};
+use ecu_platform::{ColorLevel, GlyphLevel, Home, PlatformInfo, TermCaps};
+use ratatui::Terminal;
+use ratatui::backend::TestBackend;
+
+use crate::app::{App, Tab};
+use crate::intro::{Intro, IntroKind};
+use crate::{boot_checks, ui};
+
+fn fixture(name: &str) -> FixtureSource {
+    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/fixtures")
+        .join(format!("{name}.json"));
+    FixtureSource::from_file(&p).unwrap()
+}
+
+fn app_with(glyphs: GlyphLevel, fixture_name: &str) -> App {
+    let home = Home {
+        mode: HomeMode::Portable,
+        source: HomeSource::Marker(PathBuf::from(r"E:\ECU\ecu.portable")),
+        root: Some(PathBuf::from(r"E:\ECU")),
+    };
+    let config = LoadedConfig {
+        config: Config::default(),
+        path: Some(PathBuf::from(r"E:\ECU\data\config.toml")),
+        warnings: vec![],
+        created: false,
+    };
+    let caps = TermCaps {
+        stdout_tty: true,
+        stdin_tty: true,
+        color: ColorLevel::TrueColor,
+        glyphs,
+    };
+    let mut app = App::new(
+        PlatformInfo::from_parts("windows", "x86_64", "windows"),
+        home,
+        config,
+        caps,
+        Box::new(fixture(fixture_name)),
+    );
+    // Deterministic CPU history.
+    app.cpu_history = (0..60).map(|i| ((i * 37) % 100) as f32).collect();
+    app
+}
+
+fn render(app: &App, w: u16, h: u16) -> Terminal<TestBackend> {
+    let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
+    term.draw(|f| ui::draw(f, app)).unwrap();
+    term
+}
+
+fn screen(term: &Terminal<TestBackend>) -> String {
+    format!("{}", term.backend())
+}
+
+#[test]
+fn overview_expanded_120x40() {
+    let app = app_with(GlyphLevel::Full, "hardware-windows-x86_64");
+    let term = render(&app, 120, 40);
+    let s = screen(&term);
+    assert!(s.contains("MECU"));
+    assert!(s.contains("POCKET OS"));
+    assert!(s.contains("PORTABLE"));
+    assert!(s.contains("Example 8-Core Desktop Processor"));
+    assert!(
+        s.contains("data: fixture:hardware-windows-x86_64"),
+        "fixture data is labelled"
+    );
+    insta::assert_snapshot!(s);
+}
+
+#[test]
+fn overview_compact_80x24() {
+    let app = app_with(GlyphLevel::Basic, "hardware-linux-x86_64");
+    insta::assert_snapshot!(screen(&render(&app, 80, 24)));
+}
+
+#[test]
+fn overview_minimal_50x16() {
+    let app = app_with(GlyphLevel::Basic, "hardware-pi-aarch64");
+    insta::assert_snapshot!(screen(&render(&app, 50, 16)));
+}
+
+#[test]
+fn every_tab_renders_at_every_size() {
+    for glyphs in [GlyphLevel::Ascii, GlyphLevel::Basic, GlyphLevel::Full] {
+        for (w, h) in [(120, 40), (80, 24), (50, 16), (20, 8)] {
+            let mut app = app_with(glyphs, "hardware-windows-x86_64");
+            for tab in Tab::ALL {
+                app.tab = tab;
+                let _ = render(&app, w, h);
+            }
+        }
+    }
+}
+
+#[test]
+fn ascii_mode_has_no_unicode_drawing() {
+    let mut app = app_with(GlyphLevel::Ascii, "hardware-windows-x86_64");
+    for tab in [Tab::Overview, Tab::System] {
+        app.tab = tab;
+        let s = screen(&render(&app, 100, 30));
+        for bad in ['━', '─', '▲', '●', '▁', '⣿', '╺'] {
+            assert!(!s.contains(bad), "{bad} in ascii mode on {tab:?}");
+        }
+    }
+}
+
+#[test]
+fn system_tab_expanded() {
+    let mut app = app_with(GlyphLevel::Full, "hardware-windows-x86_64");
+    app.tab = Tab::System;
+    let s = screen(&render(&app, 120, 40));
+    assert!(s.contains("S T O R A G E"));
+    assert!(s.contains("exFAT · removable"));
+    assert!(s.contains("not exposed by this OS"));
+    insta::assert_snapshot!(s);
+}
+
+#[test]
+fn hash_and_help_tabs() {
+    let mut app = app_with(GlyphLevel::Full, "hardware-windows-x86_64");
+    app.tab = Tab::Hash;
+    insta::assert_snapshot!("hash_tab_empty", screen(&render(&app, 100, 30)));
+    app.tab = Tab::Help;
+    let s = screen(&render(&app, 120, 40));
+    assert!(s.contains("ecu vault"));
+    insta::assert_snapshot!("help_tab", s);
+}
+
+#[test]
+fn layout_toggle_forces_compact() {
+    let mut app = app_with(GlyphLevel::Full, "hardware-windows-x86_64");
+    app.layout = LayoutMode::Compact;
+    let s = screen(&render(&app, 120, 40));
+    // compact = single column: PROCESSOR label below HOST, not beside it
+    let host = s.lines().position(|l| l.contains("H O S T")).unwrap();
+    let cpu = s
+        .lines()
+        .position(|l| l.contains("P R O C E S S O R"))
+        .unwrap();
+    assert!(cpu > host);
+}
+
+// ------------------------------------------------------------------ intro
+
+fn intro_frame(app: &App, kind: IntroKind, braille: bool, ms: u64, w: u16, h: u16) -> String {
+    let intro = Intro {
+        kind,
+        checks: boot_checks(app),
+        braille,
+    };
+    let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
+    term.draw(|f| {
+        let area = f.area();
+        intro.render(
+            Duration::from_millis(ms),
+            area,
+            f.buffer_mut(),
+            &app.theme,
+            &app.glyphs,
+        )
+    })
+    .unwrap();
+    screen(&term)
+}
+
+#[test]
+fn intro_key_frames() {
+    let app = app_with(GlyphLevel::Full, "hardware-windows-x86_64");
+    let scan = intro_frame(&app, IntroKind::Full, true, 200, 100, 34);
+    assert!(scan.contains('─'), "scan line visible");
+    assert!(!scan.contains("M E C U"), "wordmark not yet");
+
+    let mid = intro_frame(&app, IntroKind::Full, true, 1000, 100, 34);
+    assert!(
+        mid.chars().any(|c| ('\u{2801}'..='\u{28FF}').contains(&c)),
+        "emblem resolving"
+    );
+
+    let done = intro_frame(&app, IntroKind::Full, true, 2450, 100, 34);
+    assert!(done.contains("M E C U   I N T E R A C T I V E"));
+    assert!(done.contains("ECU · POCKET OS"));
+    assert!(done.contains("YOUR DIGITAL TOOLKIT. EVERYWHERE."));
+    assert!(done.contains("platform"));
+    assert!(done.contains(r"E:\ECU (portable)"));
+    insta::assert_snapshot!("intro_full_final", done);
+}
+
+#[test]
+fn intro_half_block_fits_80x24() {
+    let app = app_with(GlyphLevel::Basic, "hardware-windows-x86_64");
+    let s = intro_frame(&app, IntroKind::Full, false, 2450, 80, 24);
+    assert!(s.contains("M E C U   I N T E R A C T I V E"));
+    assert!(s.contains("ECU · POCKET OS"));
+    insta::assert_snapshot!("intro_80x24_halfblock", s);
+}
+
+#[test]
+fn intro_short_and_fallback() {
+    let app = app_with(GlyphLevel::Basic, "hardware-windows-x86_64");
+    let short = intro_frame(&app, IntroKind::Short, false, 0, 100, 30);
+    assert!(short.contains("M E C U   I N T E R A C T I V E"));
+    assert!(
+        !short.contains("platform"),
+        "short intro has no boot checks"
+    );
+
+    let fb = intro_frame(&app, IntroKind::Fallback, false, 0, 50, 16);
+    assert!(fb.contains("MECU INTERACTIVE"));
+    assert!(fb.contains("ECU - POCKET OS v0.1.0"));
+    assert!(fb.is_ascii(), "fallback is plain ASCII");
+}
+
+#[test]
+fn intro_durations() {
+    let mk = |kind| Intro {
+        kind,
+        checks: vec![],
+        braille: false,
+    };
+    assert_eq!(mk(IntroKind::None).duration(), Duration::ZERO);
+    assert!(mk(IntroKind::Full).duration() <= Duration::from_secs(3));
+    assert!(mk(IntroKind::Full).finished(Duration::from_secs(3)));
+    assert!(!mk(IntroKind::Full).finished(Duration::from_millis(500)));
+}
+
+#[test]
+fn boot_checks_are_real_values() {
+    let app = app_with(GlyphLevel::Full, "hardware-windows-x86_64");
+    let checks = boot_checks(&app);
+    assert_eq!(checks.len(), 4);
+    assert!(checks[2].detail.starts_with("16 threads"));
+    let mut eph = app_with(GlyphLevel::Full, "hardware-windows-x86_64");
+    eph.home = Home::ephemeral();
+    assert!(
+        !boot_checks(&eph)[1].ok,
+        "ephemeral home is a warning, not ok"
+    );
+}
