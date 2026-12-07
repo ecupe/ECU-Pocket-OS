@@ -2,6 +2,15 @@
 
 All notable changes to ECU Pocket OS are recorded here ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/)).
 
+## [Unreleased]
+
+### Fixed
+- `ECU.cmd`: double-clicking showed a Windows Terminal error ("The following argument was not
+  expected: --size"). Window options now come before the `new-tab` subcommand. A regression test
+  covers the argument order, and the launch was verified for real from a USB drive.
+- `scripts/package.py --dist <dir>`: the package test now builds in a temporary folder instead of
+  overwriting `dist/`.
+
 ## [1.0.0] (2026-12-06)
 
 First stable release. It replaces v0.1.0, whose GitHub release and tag were withdrawn.

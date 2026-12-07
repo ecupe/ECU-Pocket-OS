@@ -22,8 +22,10 @@ if defined ECU_NO_WT goto inline
 where wt.exe >nul 2>nul
 if errorlevel 1 goto inline
 
+rem Window options (-w, --size) must come before the new-tab subcommand and
+rem its options (--title, --tabColor, -d); wt.exe rejects them afterwards.
 rem "%~dp0." avoids a trailing backslash before the closing quote.
-set WT_ARGS=-w new --title "ECU Pocket OS" --tabColor "#3DFF8A" --size 120,36 -d "%~dp0." "%ECU_BIN%"
+set WT_ARGS=-w new --size 120,36 new-tab --title "ECU Pocket OS" --tabColor "#3DFF8A" -d "%~dp0." "%ECU_BIN%"
 if defined ECU_LAUNCHER_DRYRUN goto dryrun
 wt.exe %WT_ARGS%
 if errorlevel 1 goto inline

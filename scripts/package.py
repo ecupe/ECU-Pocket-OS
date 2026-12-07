@@ -4,7 +4,7 @@
     python scripts/package.py                       # host build from target/release
     python scripts/package.py --bin linux-x86_64=path/to/ecu --bin ...
 
-Output (always inside ./dist, never anywhere else):
+Output (inside ./dist, or the folder given with --dist; nothing else is touched):
     dist/ECU/                      the folder you copy to the USB drive
     dist/ecu-pocket-os-v<ver>.zip  the same folder, zipped
 Stdlib only. Nothing is written outside dist/.
@@ -84,7 +84,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bin", action="append", default=[], metavar="SLUG=PATH", help="add a binary, e.g. linux-x86_64=ecu")
     ap.add_argument("--no-zip", action="store_true")
+    ap.add_argument("--dist", type=Path, default=ROOT / "dist", help="output folder (default: ./dist)")
     args = ap.parse_args()
+    global DIST, OUT
+    DIST = args.dist.resolve()
+    OUT = DIST / "ECU"
 
     ver = version()
     bins = discover()
@@ -98,12 +102,13 @@ def main() -> int:
 
     # Safety: only ever delete our own output folder inside ./dist.
     if DIST.is_symlink() or OUT.is_symlink():
-        sys.exit("refusing: dist/ or dist/ECU is a link")
+        sys.exit("refusing: the output folder or its ECU folder is a link")
     if OUT.exists():
-        if OUT.resolve().parent != (ROOT / "dist").resolve() or OUT.resolve().parent.parent != ROOT:
-            sys.exit("refusing to delete outside dist/")
+        # Only ever delete <output>/ECU, and only if it really is a previous package.
+        if OUT.resolve().parent != DIST or not (OUT / "ecu.portable").is_file():
+            sys.exit(f"refusing to delete {OUT}: it does not look like an ECU package")
         shutil.rmtree(OUT)
-    OUT.mkdir(parents=True)
+    OUT.mkdir(parents=True)  # DIST is created as needed
 
     for slug, src in sorted(bins.items()):
         dst = OUT / "bin" / slug / ("ecu.exe" if slug.startswith("windows") else "ecu")

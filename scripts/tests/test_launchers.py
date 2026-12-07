@@ -39,6 +39,22 @@ class LauncherFiles(unittest.TestCase):
         self.assertIn("ECU_NO_WT", text, "opt-out must exist")
         self.assertIn("exit /b %ERRORLEVEL%", text, "exit codes must pass through")
 
+    def test_windows_terminal_argument_order(self):
+        """wt.exe only accepts window options (-w, --size) before the new-tab
+        subcommand; after it, it shows an 'argument was not expected' dialog
+        (the v1.0.0 bug)."""
+        text = (LAUNCHERS / "ECU.cmd").read_text(encoding="utf-8")
+        line = next(l for l in text.splitlines() if l.startswith("set WT_ARGS="))
+        args = line.split("=", 1)[1]
+        self.assertIn(" new-tab ", args, "use an explicit new-tab subcommand")
+        head, tail = args.split(" new-tab ", 1)
+        for window_opt in ("-w new", "--size"):
+            self.assertIn(window_opt, head, f"{window_opt} must come before new-tab")
+            self.assertNotIn(window_opt, tail)
+        for tab_opt in ("--title", "--tabColor", "-d "):
+            self.assertIn(tab_opt, tail, f"{tab_opt} belongs to new-tab")
+            self.assertNotIn(tab_opt, head)
+
 
 class PackageContents(unittest.TestCase):
     """Builds a package from a dummy binary and inspects the zip."""
@@ -48,8 +64,12 @@ class PackageContents(unittest.TestCase):
         cls.tmp = Path(tempfile.mkdtemp())
         dummy = cls.tmp / "ecu"
         dummy.write_bytes(b"#!/bin/sh\necho dummy\n")
+        # Build into a temporary folder: the test must never overwrite ./dist,
+        # which may hold a real release being staged for a USB drive.
+        cls.out = cls.tmp / "dist"
         r = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "package.py"), "--bin", f"linux-x86_64={dummy}"],
+            [sys.executable, str(ROOT / "scripts" / "package.py"), "--bin", f"linux-x86_64={dummy}",
+             "--dist", str(cls.out)],
             capture_output=True, text=True, cwd=ROOT,
         )
         if r.returncode != 0:
@@ -57,7 +77,7 @@ class PackageContents(unittest.TestCase):
         import tomllib
 
         version = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]["package"]["version"]
-        cls.zip_path = ROOT / "dist" / f"ecu-pocket-os-v{version}.zip"
+        cls.zip_path = cls.out / f"ecu-pocket-os-v{version}.zip"
 
     @classmethod
     def tearDownClass(cls):
@@ -84,6 +104,10 @@ class PackageContents(unittest.TestCase):
         _, text = self.entry("ECU/START-HERE.txt")
         for needle in (b"ECU.cmd", b"ECU.command", b"ecu.sh", b"web/index.html"):
             self.assertIn(needle, text)
+
+    def test_repo_dist_is_untouched(self):
+        self.assertNotEqual(self.out.resolve(), (ROOT / "dist").resolve())
+        self.assertTrue(self.zip_path.is_file())
 
     def test_checksums_cover_launchers(self):
         _, sums = self.entry("ECU/SHA256SUMS.txt")
