@@ -1,0 +1,20 @@
+[package]
+name = "ecu-tui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ecu-core = { version = "0.1.0", path = "../ecu-core" }
+ecu-hardware = { version = "0.1.0", path = "../ecu-hardware" }
+ecu-platform = { version = "0.1.0", path = "../ecu-platform" }
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm", "std", "layout-cache"] }
+
+[dev-dependencies]
+insta = "1.49.0"

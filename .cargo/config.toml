@@ -1,0 +1,4 @@
+# Development runs use a repo-local portable home so `cargo run` / `cargo test`
+# never write anywhere on the host outside this repository.
+[env]
+ECU_HOME = { value = "dev-home", relative = true }

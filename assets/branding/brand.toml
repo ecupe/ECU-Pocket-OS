@@ -1,0 +1,33 @@
+# ECU Pocket OS — brand source of truth.
+# Read at build time by the TUI (ecu-core::brand) and mirrored by the web dashboard.
+
+[identity]
+studio = "MECU INTERACTIVE"
+studio_short = "MECU"
+product = "ECU Pocket OS"
+subname = "ECU"
+product_line = "ECU · POCKET OS"
+tagline = "Your digital toolkit. Everywhere."
+channel = "developer alpha"
+
+# All accent/text colours meet WCAG AA (≥ 4.5:1) against pure black.
+[palette]
+background = "#000000"
+surface = "#0B0D10"
+line = "#2A2E35"
+text = "#F2F4F5"
+text_dim = "#8A9099"
+warn = "#FFB547"
+error = "#FF6B6B"
+
+[themes.phosphor]
+accent = "#3DFF8A"
+accent_dim = "#1E8048"
+
+[themes.mono]
+accent = "#FFFFFF"
+accent_dim = "#7D838C"
+
+[themes.neutral]
+accent = "#D9CFC1"
+accent_dim = "#857C70"

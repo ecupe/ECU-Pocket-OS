@@ -1,0 +1,35 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/ecu-platform",
+    "crates/ecu-core",
+    "crates/ecu-hardware",
+    "crates/ecu-tui",
+    "crates/ecu-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+authors = ["MECU Interactive"]
+license-file = "LICENSE"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[profile.dev.package.insta]
+opt-level = 3
+[profile.dev.package.similar]
+opt-level = 3

@@ -1,0 +1,9 @@
+/target
+/dist
+/dev-home
+*.pending-snap
+*.snap.new
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

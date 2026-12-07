@@ -1,0 +1,15 @@
+{
+  "source": "",
+  "os": { "name": "Debian GNU/Linux", "version": "12", "long_version": "Linux (Debian GNU/Linux 12)", "kernel": "6.6.31", "distribution_id": "debian" },
+  "uptime_secs": 2520,
+  "cpu": {
+    "brand": "Example ARM Cortex Board", "vendor": "ARM", "arch": "aarch64",
+    "logical_cores": 4, "physical_cores": 4, "frequency_mhz": 2400, "usage_percent": null,
+    "per_core_percent": []
+  },
+  "memory": { "total": 8443453440, "used": 1288490188, "available": 7154963252, "swap_total": 536866816, "swap_used": 0 },
+  "disks": [
+    { "mount_point": "/", "file_system": "ext4", "kind": "unknown", "removable": false, "total": 62277025792, "available": 51539607552 }
+  ],
+  "temperatures": [ { "label": "cpu_thermal", "celsius": 52.6 } ]
+}

@@ -1,0 +1,31 @@
+[package]
+name = "ecu-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+description = "ECU Pocket OS command-line entry point"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "ecu"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
+ecu-core = { version = "0.1.0", path = "../ecu-core" }
+ecu-hardware = { version = "0.1.0", path = "../ecu-hardware" }
+ecu-platform = { version = "0.1.0", path = "../ecu-platform" }
+ecu-tui = { version = "0.1.0", path = "../ecu-tui" }
+log = "0.4.35"
+serde_json = "1.0.156"
+
+[dev-dependencies]
+assert_cmd = "2.2.2"
+predicates = "3.1.4"
+tempfile = "3.27.0"
