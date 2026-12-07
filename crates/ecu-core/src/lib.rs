@@ -21,7 +21,7 @@ pub use error::{CoreError, Result};
 /// Crate version shared by the whole workspace.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// One-line identity string, e.g. `ECU Pocket OS v1.0.0 · MECU Interactive`.
+/// One-line identity string, e.g. `ECU Pocket OS v1.0.1 · MECU Interactive`.
 pub fn identity_line() -> String {
     format!("ECU Pocket OS v{VERSION} · MECU Interactive")
 }

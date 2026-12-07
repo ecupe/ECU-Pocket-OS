@@ -2,7 +2,7 @@
 
 <h3 align="center">ECU · POCKET OS</h3>
 <p align="center"><em>Your digital toolkit. Everywhere.</em><br>
-v1.0.0 · MECU Interactive</p>
+v1.0.1 · MECU Interactive</p>
 
 ---
 
@@ -14,8 +14,8 @@ connections unless you opt in** (`network.enabled`), and writes only to its own 
 
 | Mode | What it is | Status |
 |---|---|---|
-| **Native** (`ecu`) | Rust terminal app: brand intro, dashboard, CLI | ✅ v1.0.0, verified on Windows x86_64 |
-| **Browser** (`web/index.html`) | Self-contained offline dashboard for any modern browser | ✅ v1.0.0 |
+| **Native** (`ecu`) | Rust terminal app: brand intro, dashboard, CLI | ✅ v1.0.1, verified on Windows x86_64 |
+| **Browser** (`web/index.html`) | Self-contained offline dashboard for any modern browser | ✅ v1.0.1 |
 | **Bootable** | Optional Linux live environment | Phase 10 (VM-tested first) |
 
 See [docs/compatibility.md](docs/compatibility.md) for what has actually been tested on each platform.
@@ -63,7 +63,7 @@ MSVC build tools.
 cargo build --release          # → target/release/ecu(.exe)
 cargo test --workspace         # unit, integration and snapshot tests
 node --test "web/tests/*.test.js"          # browser dashboard logic
-python scripts/package.py      # → dist/ECU and dist/ecu-pocket-os-v1.0.0.zip
+python scripts/package.py      # → dist/ECU and dist/ecu-pocket-os-v1.0.1.zip
 ```
 
 For details, cross-compilation and copying to a drive, see

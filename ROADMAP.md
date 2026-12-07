@@ -17,7 +17,7 @@
 
 ## Next up (proposed)
 
-1. **Hardware testing.** Run v1.0.0 on Ubuntu (home lab), a Raspberry Pi and macOS, and record the
+1. **Hardware testing.** Run v1.0.1 on Ubuntu (home lab), a Raspberry Pi and macOS, and record the
    results in `docs/compatibility.md`.
 2. **Phase 3 completion.** GPU name (sysinfo `gpu` feature), battery, and the USB device list (read-only).
 3. **Phase 4.** `ecu dev`: JSON and XML format, regex tester, base64/hex/URL encoders. `ecu files`: a

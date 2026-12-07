@@ -17,7 +17,7 @@ A cell changes only with evidence: a test log, a CI run, or a manual check recor
 | Android | ⛔ native | ❓ 🌐 | ⛔ | USB-OTG plus a file manager; `file://` and JS support vary by browser. |
 | iOS / iPadOS | ⛔ | ❓ 🌐 | ⛔ | The Files app preview may not run JavaScript. Likely limited. |
 
-## Feature availability by platform (v1.0.0, by design)
+## Feature availability by platform (v1.0.1, by design)
 
 | Feature | Windows | Linux | macOS | Browser |
 |---|---|---|---|---|
@@ -34,6 +34,7 @@ A cell changes only with evidence: a test log, a CI run, or a manual check recor
 | 2026-12-06 | Windows 11 Home 26200, Intel i9-14900KF, 32 GB | debug + release, x86_64-pc-windows-msvc | `cargo test --workspace` green. Dashboard and intro ran in the Claude desktop Terminal panel (truecolor, braille). Ctrl+C restores the terminal. `ecu hardware` matched the machine. |
 | 2026-12-06 | GitHub Actions, release run 47745968830 (tag v0.1.0, since withdrawn and superseded by v1.0.0) | all six targets | All builds succeeded. Full test suite passed on windows-latest, ubuntu-latest (x86_64-unknown-linux-musl) and macos-latest (aarch64-apple-darwin). The ARM64 Windows/Linux and Intel macOS binaries were built only. |
 | 2026-12-06 | Same PC: release zip from GitHub | windows-x86_64 + linux-x86_64 artifacts | Zip checksum and every SHA256SUMS entry verified. The Windows binary ran in PORTABLE mode from the extracted folder. The static Linux binary ran under WSL2 (Kali): `version`, `hardware cpu` and `doctor` all worked (0 failures). WSL is not bare metal. |
+| 2026-12-07 | Same PC, USB drive E: (FAT32) | ECU.cmd launcher (v1.0.1 fix) | Double-click launch from the drive opened ECU in Windows Terminal 1.24 (ecu.exe child of WindowsTerminal.exe, no error dialog). The v1.0.0 launcher failed with "argument was not expected: --size". |
 
 ## Known platform caveats
 

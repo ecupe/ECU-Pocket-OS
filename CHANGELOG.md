@@ -2,7 +2,9 @@
 
 All notable changes to ECU Pocket OS are recorded here ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/)).
 
-## [Unreleased]
+## [1.0.1] (2026-12-07)
+
+Bug-fix release for the Windows launcher.
 
 ### Fixed
 - `ECU.cmd`: double-clicking showed a Windows Terminal error ("The following argument was not

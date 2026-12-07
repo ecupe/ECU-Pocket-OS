@@ -1,6 +1,6 @@
 /*!
  * ECU Pocket OS — web/js/lib.js
- * (c) MECU Interactive. All rights reserved. v1.0.0.
+ * (c) MECU Interactive. All rights reserved. v1.0.1.
  *
  * Pure logic for the offline dashboard. No DOM, no network, no storage.
  * Works as a classic <script> (attaches to the global `ECU` object, so it runs
@@ -609,7 +609,7 @@
     return (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)) + ' ' + names[i];
   }
 
-  const api = { version: '1.0.0', sha256: sha256, digest: digest, units: units, json: json, formatBytes: formatBytes };
+  const api = { version: '1.0.1', sha256: sha256, digest: digest, units: units, json: json, formatBytes: formatBytes };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) {

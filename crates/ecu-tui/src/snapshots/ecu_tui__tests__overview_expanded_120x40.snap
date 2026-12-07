@@ -2,7 +2,7 @@
 source: crates/ecu-tui/src/tests.rs
 expression: s
 ---
-"  ▲ MECU  ECU ▸ POCKET OS   v1.0.0                                                                          ● PORTABLE  "
+"  ▲ MECU  ECU ▸ POCKET OS   v1.0.1                                                                          ● PORTABLE  "
 "  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  "
 "  OVERVIEW    system    hash    help                                                                                    "
 "                                                                                                                        "

@@ -1,6 +1,6 @@
 /*!
  * ECU POCKET OS — web/js/app.js
- * (c) MECU Interactive. All rights reserved. v1.0.0.
+ * (c) MECU Interactive. All rights reserved. v1.0.1.
  *
  * Builds the dashboard UI. Everything runs locally: no network requests, no
  * persistent browser storage. Pure logic lives in lib.js (global `ECU`).
@@ -16,7 +16,7 @@
      copied from assets/branding/mecu-emblem.png. Local file only. */
   const CONFIG = {
     emblemSrc: 'assets/mecu-emblem.png',
-    version: 'v1.0.0',
+    version: 'v1.0.1',
     stage: 'Stable',
     chunkBytes: 4 * 1024 * 1024
   };
