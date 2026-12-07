@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to ECU Pocket OS are recorded here ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/)).
+
+## [0.1.0] Developer Alpha (2026-12-06)
+
+### Added
+- `ecu` native binary: the MECU INTERACTIVE brand intro (eagle emblem, studio wordmark,
+  ECU · POCKET OS product line and real boot checks) and a dashboard with Overview (CPU activity
+  chart), System, Hash and Help tabs. It has three themes (phosphor, mono, neutral), three densities
+  (expanded, compact, minimal) and an ASCII/no-colour fallback.
+- CLI commands: `help`, `inspect`, `hardware`, `hash` (SHA-256, SHA-512, BLAKE3, `--verify`),
+  `doctor`, `settings`, `web`, `version`. The planned commands exit with code 3.
+- Portable home resolution: the `ecu.portable` marker, the `--home` flag and `ECU_HOME`, with an
+  ephemeral mode that writes nothing.
+- Read-only hardware snapshot via sysinfo, built without its network and user features.
+- An offline browser dashboard (`web/`) with no network requests.
+- Packaging (`scripts/package.py`), a safe USB export (`scripts/export_to_usb.py`, dry run by default)
+  and a license-notice generator.
+- GitHub Actions CI for Windows and Linux, plus a release matrix for Windows ARM64, Linux musl
+  x86_64/aarch64 and macOS.
+
+### Verified
+- Windows 11 x86_64 (the development PC): every test passes, and the dashboard was run in the
+  Terminal panel. Other platforms are untested on hardware; see docs/compatibility.md.

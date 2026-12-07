@@ -1,0 +1,105 @@
+# Builds every target and assembles the portable package. Runs on version
+# tags (v*) or manually; publishes a DRAFT release for review.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: build ${{ matrix.slug }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { slug: windows-x86_64,  target: x86_64-pc-windows-msvc,     os: windows-latest, test: true }
+          - { slug: windows-aarch64, target: aarch64-pc-windows-msvc,    os: windows-latest, test: false }
+          - { slug: linux-x86_64,    target: x86_64-unknown-linux-musl,  os: ubuntu-latest,  test: true }
+          - { slug: linux-aarch64,   target: aarch64-unknown-linux-musl, os: ubuntu-latest,  test: false, cross: true }
+          - { slug: macos-aarch64,   target: aarch64-apple-darwin,       os: macos-latest,   test: true }
+          - { slug: macos-x86_64,    target: x86_64-apple-darwin,        os: macos-latest,   test: false }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - name: musl tools
+        if: matrix.target == 'x86_64-unknown-linux-musl'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Install cross
+        if: matrix.cross
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cross
+      - name: Test (native targets only)
+        if: matrix.test
+        run: cargo test --workspace --locked --target ${{ matrix.target }}
+      - name: Build
+        shell: bash
+        run: |
+          if [ "${{ matrix.cross }}" = "true" ]; then
+            cross build --release --locked -p ecu-cli --target ${{ matrix.target }}
+          else
+            cargo build --release --locked -p ecu-cli --target ${{ matrix.target }}
+          fi
+      - name: Stage binary
+        shell: bash
+        run: |
+          mkdir -p out
+          EXE=ecu; [[ "${{ matrix.target }}" == *windows* ]] && EXE=ecu.exe
+          cp "target/${{ matrix.target }}/release/$EXE" "out/$EXE"
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin-${{ matrix.slug }}
+          path: out/
+          if-no-files-found: error
+
+  package:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/download-artifact@v4
+        with:
+          path: bins
+      - name: Third-party notices
+        run: python3 scripts/third_party_notices.py
+      - name: Assemble package
+        run: |
+          args=""
+          for d in bins/bin-*; do
+            slug=${d#bins/bin-}
+            f=$(ls "$d"/ecu* | head -1)
+            args="$args --bin $slug=$f"
+          done
+          python3 scripts/package.py $args
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ecu-pocket-os-package
+          path: |
+            dist/*.zip
+            dist/*.sha256
+      - name: Draft GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/*.zip dist/*.sha256 \
+            --draft --title "ECU Pocket OS ${GITHUB_REF_NAME}" \
+            --notes "Developer alpha. Only builds marked verified in docs/compatibility.md have been tested on real hardware."
