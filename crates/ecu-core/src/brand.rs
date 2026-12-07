@@ -12,9 +12,16 @@ use serde::Deserialize;
 /// Raw `brand.toml`, embedded at compile time.
 pub const BRAND_TOML: &str = include_str!("../../../assets/branding/brand.toml");
 
-/// Terminal rendition of the Eagle (placeholder until the official logo is
-/// converted — see `assets/branding/README.md`).
+/// Half-block rendition of the official MECU INTERACTIVE eagle emblem
+/// (works with any Unicode font, including Consolas).
 pub const EAGLE: &str = include_str!("../../../assets/branding/eagle.txt");
+
+/// Braille rendition of the emblem (finer detail; needs braille glyphs).
+pub const EAGLE_BRAILLE: &str = include_str!("../../../assets/branding/eagle-braille.txt");
+
+/// Maximum emblem size so the intro fits an 80x24 terminal.
+pub const EAGLE_MAX_COLS: usize = 44;
+pub const EAGLE_MAX_ROWS: usize = 12;
 
 /// 24-bit colour.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,6 +77,7 @@ struct RawPalette {
     line: String,
     text: String,
     text_dim: String,
+    emblem: String,
     warn: String,
     error: String,
 }
@@ -95,6 +103,8 @@ pub struct Palette {
     pub line: Rgb,
     pub text: Rgb,
     pub text_dim: Rgb,
+    /// Cream used by the official logo.
+    pub emblem: Rgb,
     pub warn: Rgb,
     pub error: Rgb,
 }
@@ -127,6 +137,7 @@ impl Brand {
             line: rgb("line", &p.line)?,
             text: rgb("text", &p.text)?,
             text_dim: rgb("text_dim", &p.text_dim)?,
+            emblem: rgb("emblem", &p.emblem)?,
             warn: rgb("warn", &p.warn)?,
             error: rgb("error", &p.error)?,
         };
@@ -166,18 +177,20 @@ pub fn brand() -> &'static Brand {
     BRAND.get_or_init(|| Brand::parse(BRAND_TOML).expect("embedded brand.toml must be valid"))
 }
 
-/// Eagle emblem lines (trailing blank lines removed).
-pub fn eagle_lines() -> Vec<&'static str> {
-    let mut lines: Vec<&str> = EAGLE.lines().collect();
+/// Emblem lines (trailing blank lines removed). `braille` selects the
+/// higher-detail rendition.
+pub fn eagle_lines(braille: bool) -> Vec<&'static str> {
+    let src = if braille { EAGLE_BRAILLE } else { EAGLE };
+    let mut lines: Vec<&str> = src.lines().collect();
     while lines.last().is_some_and(|l| l.trim().is_empty()) {
         lines.pop();
     }
     lines
 }
 
-/// Width of the Eagle emblem in terminal cells.
-pub fn eagle_width() -> usize {
-    eagle_lines()
+/// Width of an emblem rendition in terminal cells.
+pub fn eagle_width(braille: bool) -> usize {
+    eagle_lines(braille)
         .iter()
         .map(|l| l.chars().count())
         .max()
@@ -206,6 +219,7 @@ mod tests {
         let mut checks = vec![
             ("text", b.palette.text),
             ("text_dim", b.palette.text_dim),
+            ("emblem", b.palette.emblem),
             ("warn", b.palette.warn),
             ("error", b.palette.error),
         ];
@@ -220,10 +234,31 @@ mod tests {
 
     #[test]
     fn eagle_fits_an_80x24_terminal() {
-        let lines = eagle_lines();
-        assert!(!lines.is_empty());
-        assert!(lines.len() <= 10, "eagle is {} rows", lines.len());
-        assert!(eagle_width() <= 40, "eagle is {} cols", eagle_width());
+        for braille in [false, true] {
+            let lines = eagle_lines(braille);
+            assert!(!lines.is_empty());
+            assert!(
+                lines.len() <= EAGLE_MAX_ROWS,
+                "eagle is {} rows",
+                lines.len()
+            );
+            let w = eagle_width(braille);
+            assert!(w <= EAGLE_MAX_COLS, "eagle is {w} cols");
+        }
+    }
+
+    #[test]
+    fn renditions_use_expected_glyphs() {
+        assert!(
+            EAGLE
+                .chars()
+                .all(|c| matches!(c, ' ' | '\n' | '▀' | '▄' | '█'))
+        );
+        assert!(
+            EAGLE_BRAILLE
+                .chars()
+                .all(|c| c == ' ' || c == '\n' || ('\u{2800}'..='\u{28FF}').contains(&c))
+        );
     }
 
     #[test]

@@ -17,6 +17,8 @@ surface = "#0B0D10"
 line = "#2A2E35"
 text = "#F2F4F5"
 text_dim = "#8A9099"
+# Cream sampled from the official MECU INTERACTIVE logo.
+emblem = "#FCF7EB"
 warn = "#FFB547"
 error = "#FF6B6B"
 
