@@ -85,7 +85,13 @@ where
         braille: app.caps.glyphs == GlyphLevel::Full,
     };
     let start = Instant::now();
+    let mut last_hw = Instant::now();
     while !intro.finished(start.elapsed()) {
+        // Keep sampling so CPU usage is ready when the dashboard appears.
+        if last_hw.elapsed() >= Duration::from_millis(500) {
+            app.refresh_hardware();
+            last_hw = Instant::now();
+        }
         let elapsed = start.elapsed();
         terminal.draw(|f| {
             let area = f.area();
@@ -109,7 +115,6 @@ where
     }
 
     // ---- dashboard ----
-    let mut last_hw = Instant::now();
     let mut last_tick = Instant::now();
     while !app.quit {
         terminal.draw(|f| ui::draw(f, &app))?;

@@ -191,13 +191,18 @@ pub fn find_marker(exe: &Path) -> Option<PathBuf> {
 }
 
 fn absolutize(p: &Path) -> PathBuf {
-    if p.is_absolute() {
+    let joined = if p.is_absolute() {
         p.to_path_buf()
     } else {
         std::env::current_dir()
             .map(|cwd| cwd.join(p))
             .unwrap_or_else(|_| p.to_path_buf())
-    }
+    };
+    // Drop `.` components so `.\dev-home` displays as `...\dev-home`.
+    joined
+        .components()
+        .filter(|c| !matches!(c, std::path::Component::CurDir))
+        .collect()
 }
 
 #[cfg(test)]
@@ -298,6 +303,22 @@ mod tests {
             (h.mode, h.source, h.root),
             (HomeMode::Override, HomeSource::Env, Some(env))
         );
+    }
+
+    #[test]
+    fn relative_override_is_absolute_and_clean() {
+        let h = Home::resolve(&ResolveInputs {
+            flag: Some(PathBuf::from("./some/./home")),
+            ..Default::default()
+        });
+        let root = h.root.unwrap();
+        assert!(root.is_absolute());
+        assert!(
+            !root
+                .components()
+                .any(|c| matches!(c, std::path::Component::CurDir))
+        );
+        assert!(root.ends_with("some/home"));
     }
 
     #[test]
