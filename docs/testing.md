@@ -8,6 +8,7 @@
 | TUI | `crates/ecu-tui/src/tests.rs` | `TestBackend` renders of every tab at 120×40, 80×24, 50×16 and 20×8, plus ASCII mode, theme and density. Intro key frames come from a fake clock. `insta` snapshots hold the text layout. |
 | CLI | `crates/ecu-cli/tests/cli.rs` | Every command run end to end against a temporary home: JSON schemas, exit codes (0/1/2/3), checksum match and mismatch, settings persistence, ephemeral mode writes nothing |
 | Web | `web/tests` | `node --test`: SHA-256 vectors, unit conversion, JSON tools, themes, and a privacy check (no external URLs) |
+| Scripts | `scripts/tests` | `python -m unittest discover -s scripts/tests`: export safety (junctions and symlinks refused, path traversal, case-insensitive protection of `data/`, system drive refused) |
 | Licenses | `scripts/third_party_notices.py --check`, `cargo-deny` | Permissive licenses only; no networking crates |
 
 ## Manual release checklist (record results in compatibility.md)

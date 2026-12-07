@@ -51,6 +51,9 @@ pub fn run(ctx: &Context, args: &WebArgs) -> CmdResult {
 fn display_path(p: &Path) -> String {
     // Strip the Windows verbatim prefix added by canonicalize.
     let s = p.display().to_string();
+    if let Some(unc) = s.strip_prefix(r"\\?\UNC\") {
+        return format!(r"\\{unc}");
+    }
     s.strip_prefix(r"\\?\").map(str::to_owned).unwrap_or(s)
 }
 
@@ -58,7 +61,12 @@ fn display_path(p: &Path) -> String {
 fn open_in_browser(path: &Path) -> anyhow::Result<()> {
     let path = display_path(path);
     let status = if cfg!(windows) {
-        Command::new("explorer.exe").arg(&path).status()
+        // Absolute path: a bare name would let a planted explorer.exe next to
+        // ecu.exe on the drive run instead of the system one.
+        let windir = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+        Command::new(PathBuf::from(windir).join("explorer.exe"))
+            .arg(&path)
+            .status()
     } else if cfg!(target_os = "macos") {
         Command::new("open").arg(&path).status()
     } else {

@@ -26,6 +26,25 @@ pub mod exit {
     pub const PLANNED: u8 = 3;
 }
 
+/// Short, path-free category for an error, for the log file.
+fn error_kind(e: &anyhow::Error) -> String {
+    for cause in e.chain() {
+        if let Some(io) = cause.downcast_ref::<std::io::Error>() {
+            return format!("io:{:?}", io.kind());
+        }
+        if let Some(core) = cause.downcast_ref::<ecu_core::CoreError>() {
+            return match core {
+                ecu_core::CoreError::Io { source, .. } => format!("io:{:?}", source.kind()),
+                ecu_core::CoreError::ConfigParse { .. } => "config-parse".into(),
+                ecu_core::CoreError::UnknownSetting(_) => "unknown-setting".into(),
+                ecu_core::CoreError::InvalidValue { .. } => "invalid-value".into(),
+                ecu_core::CoreError::Ephemeral => "ephemeral".into(),
+            };
+        }
+    }
+    "other".into()
+}
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
     let ctx = match Context::init(&cli) {
@@ -56,7 +75,9 @@ fn main() -> ExitCode {
         Ok(code) => code,
         Err(e) => {
             eprintln!("{} {e:#}", ctx.style.error("error:"));
-            log::warn!(target: "ecu_cli", "command failed: {e}");
+            // Log only a category: error messages may contain file paths
+            // (and so user names), which must never reach the log file.
+            log::warn!(target: "ecu_cli", "command failed kind={}", error_kind(&e));
             exit::FAILURE
         }
     };

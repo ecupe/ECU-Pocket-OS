@@ -4,12 +4,14 @@
 //! home* that the user controls — normally the `ECU` folder on the USB drive.
 //! Resolution order, first match wins:
 //!
-//! 1. An explicit override: the `--home <path>` flag, then the `ECU_HOME`
-//!    environment variable.
+//! 1. The `--home <path>` flag (an explicit choice on this command line).
 //! 2. A marker file named [`MARKER_FILE`] in the executable's directory or up to
 //!    [`MAX_PARENT_DEPTH`] parent directories (USB layout:
 //!    `E:\ECU\bin\windows-x86_64\ecu.exe` with the marker at `E:\ECU\`).
-//! 3. Otherwise [`HomeMode::Ephemeral`]: nothing is written anywhere.
+//!    A portable copy therefore always keeps its data on its own drive, even if
+//!    the host happens to have `ECU_HOME` set.
+//! 3. The `ECU_HOME` environment variable (development builds, custom setups).
+//! 4. Otherwise [`HomeMode::Ephemeral`]: nothing is written anywhere.
 //!
 //! Resolution itself never writes. [`Home::ensure_data_dir`] is the only
 //! function that creates anything, and only beneath the resolved home.
@@ -112,19 +114,19 @@ impl Home {
                 root: Some(absolutize(flag)),
             };
         }
-        if let Some(env) = &inputs.env {
-            return Self {
-                mode: HomeMode::Override,
-                source: HomeSource::Env,
-                root: Some(absolutize(Path::new(env))),
-            };
-        }
         if let Some(marker) = inputs.exe.as_deref().and_then(find_marker) {
             let root = marker.parent().map(Path::to_path_buf);
             return Self {
                 mode: HomeMode::Portable,
                 source: HomeSource::Marker(marker),
                 root,
+            };
+        }
+        if let Some(env) = &inputs.env {
+            return Self {
+                mode: HomeMode::Override,
+                source: HomeSource::Env,
+                root: Some(absolutize(Path::new(env))),
             };
         }
         Self::ephemeral()
@@ -168,11 +170,46 @@ impl Home {
             io::Error::new(io::ErrorKind::Unsupported, "ephemeral mode has no data dir")
         })?;
         fs::create_dir_all(&data)?;
+        refuse_link(&data)?;
         // Probe writability with a short-lived file inside our own data dir.
+        // `create_new` never follows or truncates an existing file or link.
         let probe = data.join(".ecu-write-probe");
-        fs::write(&probe, b"ok")?;
+        if is_link(&probe) {
+            return Err(link_error(&probe));
+        }
+        let _ = fs::remove_file(&probe); // stale probe from an interrupted run
+        fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&probe)?;
         fs::remove_file(&probe)?;
         Ok(data)
+    }
+}
+
+/// `true` if `path` itself is a symbolic link or (on Windows) a junction.
+/// Rust reports junctions as symlinks via `symlink_metadata`.
+pub fn is_link(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink())
+}
+
+fn link_error(path: &Path) -> io::Error {
+    io::Error::new(
+        io::ErrorKind::PermissionDenied,
+        format!(
+            "{} is a link; ECU only writes to real files inside its home",
+            path.display()
+        ),
+    )
+}
+
+/// Error if `path` is a link. ECU never writes through links, so a planted
+/// link on the drive cannot redirect writes onto the host.
+pub fn refuse_link(path: &Path) -> io::Result<()> {
+    if is_link(path) {
+        Err(link_error(path))
+    } else {
+        Ok(())
     }
 }
 
@@ -281,7 +318,7 @@ mod tests {
     }
 
     #[test]
-    fn flag_beats_env_beats_marker() {
+    fn flag_beats_marker_beats_env() {
         let (tmp, exe) = layout(Some("ECU"));
         let flag = tmp.path().join("flag-home");
         let env = tmp.path().join("env-home");
@@ -297,7 +334,22 @@ mod tests {
             (HomeMode::Override, HomeSource::Flag, Some(flag))
         );
 
-        let env_only = ResolveInputs { flag: None, ..all };
+        // A portable copy ignores a host-wide ECU_HOME.
+        let no_flag = ResolveInputs {
+            flag: None,
+            ..all.clone()
+        };
+        let h = Home::resolve(&no_flag);
+        assert_eq!(h.mode, HomeMode::Portable);
+        assert_eq!(h.root, Some(tmp.path().join("ECU")));
+
+        // Without a marker, ECU_HOME applies.
+        let (_tmp2, exe2) = layout(None);
+        let env_only = ResolveInputs {
+            flag: None,
+            env: Some(env.clone().into_os_string()),
+            exe: Some(exe2),
+        };
         let h = Home::resolve(&env_only);
         assert_eq!(
             (h.mode, h.source, h.root),
@@ -346,5 +398,53 @@ mod tests {
         assert!(data.is_dir());
         // probe file is cleaned up
         assert_eq!(fs::read_dir(&data).unwrap().count(), 0);
+    }
+
+    /// A junction needs no admin rights on Windows, so a stick formatted
+    /// NTFS could carry `ECU\data` -> some host folder. ECU must refuse it.
+    #[cfg(windows)]
+    #[test]
+    fn data_dir_junction_is_refused() {
+        let tmp = TempDir::new().unwrap();
+        let root = tmp.path().join("home");
+        let victim = tmp.path().join("victim");
+        fs::create_dir_all(&root).unwrap();
+        fs::create_dir_all(&victim).unwrap();
+        let status = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(root.join(DATA_DIR))
+            .arg(&victim)
+            .stdout(std::process::Stdio::null())
+            .status()
+            .unwrap();
+        assert!(status.success(), "mklink /J failed");
+        assert!(is_link(&root.join(DATA_DIR)));
+        let h = Home::resolve(&ResolveInputs {
+            flag: Some(root),
+            ..Default::default()
+        });
+        assert!(h.ensure_data_dir().is_err());
+        assert_eq!(
+            fs::read_dir(&victim).unwrap().count(),
+            0,
+            "nothing written through the junction"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn planted_probe_symlink_is_refused_and_target_untouched() {
+        let tmp = TempDir::new().unwrap();
+        let root = tmp.path().join("home");
+        fs::create_dir_all(root.join(DATA_DIR)).unwrap();
+        let victim = tmp.path().join("victim.txt");
+        fs::write(&victim, b"precious").unwrap();
+        std::os::unix::fs::symlink(&victim, root.join(DATA_DIR).join(".ecu-write-probe")).unwrap();
+        let h = Home::resolve(&ResolveInputs {
+            flag: Some(root),
+            ..Default::default()
+        });
+        assert!(h.ensure_data_dir().is_err());
+        assert_eq!(fs::read(&victim).unwrap(), b"precious");
     }
 }

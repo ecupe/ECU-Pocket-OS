@@ -56,7 +56,7 @@ pub fn run(ctx: &Context, args: &JsonArgs) -> CmdResult {
         println!(
             "\n  {}",
             s.dim(&format!(
-                "{} checks {} {} warning(s) {} {} failure(s) {} nothing was modified on this host",
+                "{} checks {} {} warning(s) {} {} failure(s) {} only ECU's own data folder was touched",
                 checks.len(),
                 s.dot(),
                 warns,

@@ -7,10 +7,11 @@ Short records of decisions and why they were made. Newest last.
 dependency-free and testable, and the TUI stays separate from the CLI. There is no `ecu-network`
 crate until Phase 7: no empty crates.
 
-### D2: Portable home via a marker file, ephemeral otherwise (2026-12-06)
-`ecu.portable` sits next to the binary or up to 3 parents above it (USB layout
-`ECU/bin/<target>/ecu`). Otherwise `--home` or `ECU_HOME` applies, or **ephemeral** mode, which
-writes nothing. The alternative of OS config directories was rejected because it would write to the
+### D2: Portable home via a marker file, ephemeral otherwise (2026-12-06; order revised the same day)
+Resolution order: `--home` flag, then the `ecu.portable` marker (next to the binary or up to 3 parents
+above it, USB layout `ECU/bin/<target>/ecu`), then `ECU_HOME`, then **ephemeral** mode, which writes
+nothing. The marker beats `ECU_HOME` so a USB copy never redirects its data onto a host that happens
+to set the variable (security review finding). The alternative of OS config directories was rejected because it would write to the
 host.
 
 ### D3: Dependencies (2026-12-06)

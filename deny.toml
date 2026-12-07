@@ -27,6 +27,9 @@ allow-wildcard-paths = true
 deny = [
     # No networking stacks in v0.1 (see PRIVACY.md).
     { crate = "reqwest" }, { crate = "hyper" }, { crate = "ureq" }, { crate = "tokio" },
+    { crate = "async-std" }, { crate = "h2" }, { crate = "quinn" }, { crate = "curl" },
+    { crate = "isahc" }, { crate = "attohttpc" }, { crate = "surf" }, { crate = "socket2" },
+    { crate = "rustls" }, { crate = "native-tls" }, { crate = "openssl" }, { crate = "tungstenite" },
 ]
 
 [sources]

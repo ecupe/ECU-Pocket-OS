@@ -69,7 +69,10 @@ pub fn init(logs_dir: &Path, level: LogLevel) -> std::io::Result<Option<PathBuf>
         return Ok(None);
     }
     fs::create_dir_all(logs_dir)?;
+    ecu_platform::home::refuse_link(logs_dir)?;
     let path = logs_dir.join("ecu.log");
+    ecu_platform::home::refuse_link(&path)?;
+    ecu_platform::home::refuse_link(&path.with_extension("log.1"))?;
     rotate_if_needed(&path)?;
     let file = OpenOptions::new().create(true).append(true).open(&path)?;
     let logger = FileLogger {

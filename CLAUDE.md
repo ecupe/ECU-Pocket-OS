@@ -26,6 +26,7 @@ cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace            # snapshot updates: INSTA_UPDATE=always, then review the .snap diffs
 node --test web/tests
+python -m unittest discover -s scripts/tests
 python scripts/third_party_notices.py --check   # dependency licenses must be permissive
 python scripts/package.py
 ```

@@ -89,8 +89,11 @@ def main() -> int:
         sys.exit("no binaries found — run `cargo build --release` first")
 
     # Safety: only ever delete our own output folder inside ./dist.
+    if DIST.is_symlink() or OUT.is_symlink():
+        sys.exit("refusing: dist/ or dist/ECU is a link")
     if OUT.exists():
-        assert OUT.resolve().parent == DIST.resolve(), "refusing to delete outside dist/"
+        if OUT.resolve().parent != (ROOT / "dist").resolve() or OUT.resolve().parent.parent != ROOT:
+            sys.exit("refusing to delete outside dist/")
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
 
@@ -145,7 +148,8 @@ Nothing on this drive runs by itself. Start it yourself:
 Builds in this package: {platforms}
 
 ECU needs no administrator rights, makes no network connections, and only
-writes inside the data/ folder of this drive. See docs/PRIVACY.md.
+writes inside the data/ folder next to this file (wherever you put this
+folder: a USB drive, or your disk if you unzip it there). See docs/PRIVACY.md.
 Verify the download: SHA256SUMS.txt lists a checksum for every file
 (check with:  ecu hash <file> --verify <digest>).
 """,

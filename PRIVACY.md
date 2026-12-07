@@ -25,13 +25,15 @@ They never modify it.
 
 ## Files ECU can create
 
-All of these live inside the portable home (the folder that holds `ecu.portable`, or
-`--home`/`ECU_HOME`):
+All of these live inside the portable home. That is the folder named by `--home`; otherwise the
+folder that holds `ecu.portable`; otherwise `ECU_HOME`. A portable copy always prefers its own
+marker over a host-wide `ECU_HOME`. ECU never writes through a symbolic link or junction, so
+a link planted in `data/` cannot redirect writes elsewhere.
 
 | File | When |
 |---|---|
 | `data/config.toml` | First run in a portable home, and `ecu settings set` |
-| `data/logs/ecu.log` (+ `ecu.log.1`) | Each run, unless `log_level = "off"`. One line per command. No file paths or contents at the default level. |
+| `data/logs/ecu.log` (+ `ecu.log.1`) | Each run, unless `log_level = "off"`. One line per command with the command name and, on failure, only an error category such as `io:NotFound`. Never file paths, contents or user names. |
 | `data/.ecu-write-probe` | Created and deleted at once to check writability |
 
 In **ephemeral mode** (no portable home found) ECU writes nothing at all.

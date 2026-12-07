@@ -180,7 +180,18 @@ impl Config {
             fs::create_dir_all(parent).map_err(|e| CoreError::io(parent, e))?;
         }
         let tmp = path.with_extension("toml.tmp");
-        fs::write(&tmp, self.to_toml()).map_err(|e| CoreError::io(&tmp, e))?;
+        for p in [path, tmp.as_path()] {
+            ecu_platform::home::refuse_link(p).map_err(|e| CoreError::io(p, e))?;
+        }
+        let _ = fs::remove_file(&tmp); // stale temp file from an interrupted save
+        let mut f = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)
+            .map_err(|e| CoreError::io(&tmp, e))?;
+        std::io::Write::write_all(&mut f, self.to_toml().as_bytes())
+            .map_err(|e| CoreError::io(&tmp, e))?;
+        drop(f);
         fs::rename(&tmp, path).map_err(|e| CoreError::io(path, e))?;
         Ok(())
     }

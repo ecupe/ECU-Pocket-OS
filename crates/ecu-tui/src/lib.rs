@@ -52,18 +52,26 @@ const HW_REFRESH: Duration = Duration::from_secs(1);
 
 /// Run the intro and dashboard until the user quits.
 pub fn run(options: Options, source: Box<dyn HardwareSource + Send>) -> io::Result<()> {
-    let mut terminal = setup()?;
     install_panic_hook();
+    let mut terminal = setup()?;
     let result = run_inner(&mut terminal, options, source);
     restore();
-    result
+    match result {
+        Ok(Some(notice)) => {
+            eprintln!("ecu: {notice}");
+            Ok(())
+        }
+        Ok(None) => Ok(()),
+        Err(e) => Err(e),
+    }
 }
 
+/// Returns a notice to print after the terminal is restored, if any.
 fn run_inner<B: Backend>(
     terminal: &mut Terminal<B>,
     options: Options,
     source: Box<dyn HardwareSource + Send>,
-) -> io::Result<()>
+) -> io::Result<Option<String>>
 where
     io::Error: From<B::Error>,
 {
@@ -105,7 +113,7 @@ where
             match event::read()? {
                 Event::Key(k) if k.kind != KeyEventKind::Release => {
                     if k.code == KeyCode::Char('c') && k.modifiers.contains(KeyModifiers::CONTROL) {
-                        return Ok(());
+                        return Ok(None);
                     }
                     break; // any key skips the intro
                 }
@@ -136,7 +144,7 @@ where
         }
     }
     app.save_settings();
-    Ok(())
+    Ok(app.notice.take())
 }
 
 /// Real start-up results shown during the intro.
@@ -194,7 +202,7 @@ fn setup() -> io::Result<Terminal<CrosstermBackend<Stdout>>> {
         restore();
         return Err(e);
     }
-    Terminal::new(CrosstermBackend::new(out))
+    Terminal::new(CrosstermBackend::new(out)).inspect_err(|_| restore())
 }
 
 /// Undo everything `setup` did. Safe to call more than once.

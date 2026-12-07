@@ -62,7 +62,15 @@ pub struct TermCaps {
 impl TermCaps {
     /// Probe the real process (environment variables + TTY checks).
     pub fn detect() -> Self {
-        let env: HashMap<String, String> = std::env::vars().collect();
+        // `vars_os` + lossy conversion: `vars()` panics on non-Unicode values.
+        let env: HashMap<String, String> = std::env::vars_os()
+            .map(|(k, v)| {
+                (
+                    k.to_string_lossy().into_owned(),
+                    v.to_string_lossy().into_owned(),
+                )
+            })
+            .collect();
         Self::from_env(
             &env,
             std::env::consts::OS,

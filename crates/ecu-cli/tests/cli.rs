@@ -229,3 +229,28 @@ fn ephemeral_mode_writes_nothing() {
         "no files created next to the binary"
     );
 }
+
+/// Error messages can contain paths (and so user names); the persistent log
+/// must never record them.
+#[test]
+fn failed_command_does_not_log_paths() {
+    let home = TempDir::new().unwrap();
+    let secret = home
+        .path()
+        .join("private-folder")
+        .join("payroll-secret.xlsx");
+    ecu(&home).arg("hash").arg(&secret).assert().code(1);
+    let log = std::fs::read_to_string(home.path().join("data/logs/ecu.log")).unwrap();
+    assert!(
+        log.contains("command failed kind=io:NotFound"),
+        "log: {log}"
+    );
+    assert!(
+        !log.contains("payroll-secret"),
+        "path leaked into log: {log}"
+    );
+    assert!(
+        !log.contains("private-folder"),
+        "path leaked into log: {log}"
+    );
+}

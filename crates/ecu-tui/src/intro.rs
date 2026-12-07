@@ -392,7 +392,10 @@ mod tests {
     #[test]
     fn truncation() {
         assert_eq!(truncate_middle("short", 10), "short");
-        assert_eq!(truncate_middle("C:\\Users\\mateo\\ECU", 10), "C:\\U…o\\ECU");
+        assert_eq!(
+            truncate_middle("C:\\Users\\someone\\ECU", 10),
+            "C:\\U…e\\ECU"
+        );
         assert_eq!(truncate_middle("abcdefghij", 10).chars().count(), 10);
     }
 }

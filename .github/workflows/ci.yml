@@ -58,6 +58,8 @@ jobs:
         with:
           node-version: 22
       - run: node --test web/tests
+      - name: Script safety tests
+        run: python3 -m unittest discover -s scripts/tests -v
 
   licenses:
     runs-on: ubuntu-latest
