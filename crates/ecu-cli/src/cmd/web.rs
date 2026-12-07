@@ -37,7 +37,7 @@ pub fn run(ctx: &Context, args: &WebArgs) -> CmdResult {
     let index = index.canonicalize().unwrap_or(index);
     println!("{}", display_path(&index));
     if args.open {
-        open_in_browser(&index)?;
+        open_target(&display_path(&index))?;
         eprintln!("{} handed to the default browser", s.ok_mark());
     } else {
         eprintln!(
@@ -57,20 +57,20 @@ fn display_path(p: &Path) -> String {
     s.strip_prefix(r"\\?\").map(str::to_owned).unwrap_or(s)
 }
 
-/// Explicit, user-requested hand-off to the OS default browser.
-fn open_in_browser(path: &Path) -> anyhow::Result<()> {
-    let path = display_path(path);
+/// Explicit, user-requested hand-off of a file path or http(s) URL to the
+/// OS default handler (the browser).
+pub fn open_target(target: &str) -> anyhow::Result<()> {
     let status = if cfg!(windows) {
         // Absolute path: a bare name would let a planted explorer.exe next to
         // ecu.exe on the drive run instead of the system one.
         let windir = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
         Command::new(PathBuf::from(windir).join("explorer.exe"))
-            .arg(&path)
+            .arg(target)
             .status()
     } else if cfg!(target_os = "macos") {
-        Command::new("open").arg(&path).status()
+        Command::new("open").arg(target).status()
     } else {
-        Command::new("xdg-open").arg(&path).status()
+        Command::new("xdg-open").arg(target).status()
     };
     // explorer.exe returns 1 even on success, so only spawn failures count.
     status

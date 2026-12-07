@@ -74,6 +74,7 @@ fn main() -> ExitCode {
         Some(Cmd::Dev(a)) => cmd::dev::run(&ctx, a),
         Some(Cmd::Files(a)) => cmd::dev::files(&ctx, a),
         Some(Cmd::Notes(a)) => cmd::notes::run(&ctx, a),
+        Some(Cmd::Home(a)) => cmd::home::run(&ctx, a),
         Some(planned) => cmd::planned::run(&ctx, planned.name()),
     };
 

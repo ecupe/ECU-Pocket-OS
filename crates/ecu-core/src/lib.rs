@@ -14,6 +14,7 @@ pub mod commands;
 pub mod config;
 pub mod error;
 pub mod hash;
+pub mod homelab;
 pub mod logging;
 pub mod notes;
 

@@ -82,9 +82,9 @@ pub const COMMANDS: &[CommandInfo] = &[
     },
     CommandInfo {
         name: "home",
-        summary: "Home lab: SSH profiles and server shortcuts",
+        summary: "Home lab: SSH profiles, web dashboards, port checks",
         phase: 7,
-        available: false,
+        available: true,
     },
     CommandInfo {
         name: "dev",

@@ -73,8 +73,8 @@ pub enum Cmd {
 
     /// [planned · Phase 7] Connectivity, DNS and latency checks.
     Network(PlannedArgs),
-    /// [planned · Phase 7] Home lab: SSH profiles and server shortcuts.
-    Home(PlannedArgs),
+    /// Home lab: saved SSH profiles, web dashboards and port checks.
+    Home(HomeArgs),
     /// Developer utilities: JSON, XML, regex, base64/hex/URL encoding.
     Dev(DevArgs),
     /// Read-only folder summary: total size, largest files, types.
@@ -379,6 +379,63 @@ pub enum NotesCmd {
         #[arg(long)]
         overwrite: bool,
     },
+}
+
+#[derive(Debug, Args)]
+pub struct HomeArgs {
+    #[command(subcommand)]
+    pub command: Option<HomeCmd>,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum HomeCmd {
+    /// List saved hosts (default).
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show one profile and the ssh command it uses.
+    Show { name: String },
+    /// Save a host: ecu home add pve root@192.168.1.10 --kind proxmox
+    Add {
+        /// Short name (a-z, 0-9, -).
+        name: String,
+        /// [user@]host[:port]
+        target: String,
+        /// proxmox, ubuntu, minecraft or other.
+        #[arg(long, value_parser = parse_kind)]
+        kind: Option<ecu_core::homelab::HostKind>,
+        /// Web dashboard URL (Proxmox defaults to https://host:8006).
+        #[arg(long)]
+        web: Option<String>,
+        /// Path to an SSH private key (the path only; ECU never stores keys).
+        #[arg(long, value_name = "PATH")]
+        identity: Option<PathBuf>,
+        #[arg(long)]
+        note: Option<String>,
+    },
+    /// Delete a saved host.
+    Rm { name: String },
+    /// Connect with the system ssh client (requires network.enabled).
+    Ssh {
+        name: String,
+        /// Remote command, after `--`: ecu home ssh pve -- uptime
+        #[arg(last = true)]
+        command: Vec<String>,
+    },
+    /// Open the host's web dashboard in your browser (requires network.enabled).
+    Open { name: String },
+    /// Check whether ssh, web and service ports answer (requires network.enabled).
+    Check {
+        /// One host (default: all).
+        name: Option<String>,
+        #[arg(long, default_value_t = 1500, value_name = "MS")]
+        timeout_ms: u64,
+    },
+}
+
+fn parse_kind(s: &str) -> Result<ecu_core::homelab::HostKind, String> {
+    s.parse()
 }
 
 #[derive(Debug, Args)]

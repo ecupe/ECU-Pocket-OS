@@ -136,7 +136,7 @@ fn hash_match_mismatch_and_errors() {
 #[test]
 fn planned_commands_exit_3() {
     let home = TempDir::new().unwrap();
-    for c in ["network", "home", "vault", "ai"] {
+    for c in ["network", "vault", "ai"] {
         ecu(&home)
             .arg(c)
             .assert()
@@ -577,4 +577,120 @@ fn notes_need_a_portable_home() {
         .unwrap();
     assert_eq!(out.status.code(), Some(4));
     assert!(String::from_utf8_lossy(&out.stderr).contains("ephemeral"));
+}
+
+// ------------------------------------------------------------------ ecu home
+
+#[test]
+fn home_profiles_on_the_drive() {
+    let home = TempDir::new().unwrap();
+    ecu(&home)
+        .args([
+            "home",
+            "add",
+            "pve",
+            "root@192.168.1.10",
+            "--kind",
+            "proxmox",
+        ])
+        .assert()
+        .success();
+    ecu(&home)
+        .args([
+            "home",
+            "add",
+            "mc",
+            "minecraft@192.168.1.11:2222",
+            "--kind",
+            "minecraft",
+        ])
+        .assert()
+        .success();
+    ecu(&home)
+        .args(["home", "add", "pve", "x"])
+        .assert()
+        .code(1); // duplicate
+    // Rejected by the argument parser (it looks like a flag)...
+    ecu(&home)
+        .args(["home", "add", "evil", "-oProxyCommand=calc"])
+        .assert()
+        .code(2);
+    // ...and, if smuggled past it with `--`, by ECU's own validator.
+    ecu(&home)
+        .args(["home", "add", "evil", "--", "-oProxyCommand=calc"])
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains("hostname or IP"));
+    ecu(&home)
+        .args(["home", "list"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("root@192.168.1.10"))
+        .stdout(predicate::str::contains("https://192.168.1.10:8006"));
+    ecu(&home)
+        .args(["home", "show", "mc"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "ssh -p 2222 -- minecraft@192.168.1.11",
+        ));
+    let text = std::fs::read_to_string(home.path().join("data/homelab.toml")).unwrap();
+    assert!(text.contains("name = \"pve\"") && !text.to_lowercase().contains("password ="));
+    ecu(&home).args(["home", "rm", "mc"]).assert().success();
+    ecu(&home).args(["home", "show", "mc"]).assert().code(1);
+}
+
+#[test]
+fn home_refuses_passwords_in_the_profiles_file() {
+    let home = TempDir::new().unwrap();
+    std::fs::create_dir_all(home.path().join("data")).unwrap();
+    std::fs::write(
+        home.path().join("data/homelab.toml"),
+        "[[host]]\nname = \"pve\"\nhost = \"10.0.0.1\"\npassword = \"hunter2\"\n",
+    )
+    .unwrap();
+    ecu(&home)
+        .args(["home", "list"])
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains("never stores passwords"));
+}
+
+#[test]
+fn home_network_commands_are_opt_in() {
+    let home = TempDir::new().unwrap();
+    ecu(&home)
+        .args(["home", "add", "pve", "root@192.168.1.10"])
+        .assert()
+        .success();
+    for args in [
+        &["home", "ssh", "pve"][..],
+        &["home", "open", "pve"],
+        &["home", "check"],
+    ] {
+        ecu(&home)
+            .args(args)
+            .assert()
+            .code(4)
+            .stderr(predicate::str::contains("network features are disabled"));
+    }
+}
+
+#[test]
+fn home_check_against_a_local_listener() {
+    let home = TempDir::new().unwrap();
+    enable_network(&home);
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    ecu(&home)
+        .args(["home", "add", "local"])
+        .arg(format!("127.0.0.1:{port}"))
+        .assert()
+        .success();
+    ecu(&home)
+        .args(["home", "check", "local", "--timeout-ms", "2000"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(format!("ssh:{port} open")));
+    drop(listener);
 }
