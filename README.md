@@ -58,7 +58,7 @@ MSVC build tools.
 ```
 cargo build --release          # → target/release/ecu(.exe)
 cargo test --workspace         # unit, integration and snapshot tests
-node --test web/tests          # browser dashboard logic
+node --test "web/tests/*.test.js"          # browser dashboard logic
 python scripts/package.py      # → dist/ECU and dist/ecu-pocket-os-v0.1.0.zip
 ```
 

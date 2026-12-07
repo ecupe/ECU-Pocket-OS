@@ -13,7 +13,7 @@ cargo run -- hardware          # any subcommand
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all
-node --test web/tests
+node --test "web/tests/*.test.js"
 ```
 To update snapshots after an intentional UI change, run `INSTA_UPDATE=always cargo test -p ecu-tui`,
 then review the diff of `crates/ecu-tui/src/snapshots/*.snap` before committing.

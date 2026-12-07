@@ -57,7 +57,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test web/tests
+      - run: node --test "web/tests/*.test.js"
       - name: Script safety tests
         run: python3 -m unittest discover -s scripts/tests -v
 
