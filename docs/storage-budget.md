@@ -2,7 +2,7 @@
 
 These are configurable **soft budgets**, not partitions.
 
-| Area | Budget | v1.0.1 actual |
+| Area | Budget | v1.1.0 actual |
 |---|---|---|
 | Bootable environments (Phase 10) | 8 GiB | 0 |
 | Native applications and utilities | 5 GiB | ≈ 1.6 MB per binary (Windows x86_64 release); six targets total roughly 10–15 MB |

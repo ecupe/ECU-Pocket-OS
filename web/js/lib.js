@@ -1,6 +1,6 @@
 /*!
  * ECU Pocket OS — web/js/lib.js
- * (c) MECU Interactive. All rights reserved. v1.0.1.
+ * (c) MECU Interactive. All rights reserved. v1.1.0.
  *
  * Pure logic for the offline dashboard. No DOM, no network, no storage.
  * Works as a classic <script> (attaches to the global `ECU` object, so it runs
@@ -625,7 +625,7 @@
     function slugify(title) {
       let s = '';
       for (const ch of String(title).toLowerCase()) {
-        if (/[\p{L}\p{N}]/u.test(ch)) s += ch;
+        if (/[\p{Alphabetic}\p{N}]/u.test(ch)) s += ch;
         else if (s && s[s.length - 1] !== '-') s += '-';
       }
       s = Array.from(s.replace(/-+$/, '')).slice(0, 60).join('').replace(/-+$/, '');
@@ -635,8 +635,10 @@
     }
 
     function validId(id) {
-      return typeof id === 'string' && id.length > 0 && Array.from(id).length <= 70 &&
-        /^[\p{L}\p{N}][\p{L}\p{N}-]*$/u.test(id);
+      if (typeof id !== 'string' || !id || Array.from(id).length > 70) return false;
+      if (!/^[\p{Alphabetic}\p{N}][\p{Alphabetic}\p{N}-]*$/u.test(id)) return false;
+      // Windows device names cannot be file names (same rule as the CLI).
+      return !/^(con|prn|aux|nul|(com|lpt)[1-9\u00b9\u00b2\u00b3])$/i.test(id);
     }
 
     function titleOf(body, id) {
@@ -654,15 +656,15 @@
       if (typeof doc.version !== 'number' || doc.version > VERSION) return { ok: false, error: 'unsupported export version ' + doc.version };
       if (!Array.isArray(doc.notes)) return { ok: false, error: 'export has no notes list' };
       const out = [];
-      const seen = {};
+      const seen = new Set(); // not a plain object: ids like 'constructor' must not collide
       let skipped = 0;
       doc.notes.forEach(function (n) {
         if (!n || typeof n.body !== 'string' || n.body.length > MAX_NOTE) { skipped++; return; }
         const title = typeof n.title === 'string' && n.title.trim() ? n.title : titleOf(n.body, 'note');
         let id = validId(n.id) ? n.id : slugify(title);
         let base = id, k = 2;
-        while (seen[id]) { id = base + '-' + k; k++; }
-        seen[id] = true;
+        while (seen.has(id)) { id = base + '-' + k; k++; }
+        seen.add(id);
         out.push({ id: id, title: titleOf(n.body, id) || title, modified: Number(n.modified) || 0, body: n.body });
       });
       return { ok: true, notes: out, skipped: skipped };
@@ -683,9 +685,8 @@
       if (!t) throw new Error('a note needs a title');
       const base = slugify(t);
       let id = base, k = 2;
-      const ids = {};
-      list.forEach(function (n) { ids[n.id] = true; });
-      while (ids[id]) { id = base + '-' + k; k++; }
+      const ids = new Set(list.map(function (n) { return n.id; }));
+      while (ids.has(id)) { id = base + '-' + k; k++; }
       const text = String(body || '').trim();
       const note = { id: id, title: t, modified: nowSecs || 0, body: '# ' + t + '\n' + (text ? '\n' + text + '\n' : '') };
       return list.concat([note]);
@@ -702,7 +703,7 @@
       parseExport: parseExport, serialize: serialize, create: create, search: search };
   })();
 
-  const api = { version: '1.0.1', sha256: sha256, digest: digest, units: units, json: json, notes: notes, formatBytes: formatBytes };
+  const api = { version: '1.1.0', sha256: sha256, digest: digest, units: units, json: json, notes: notes, formatBytes: formatBytes };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) {

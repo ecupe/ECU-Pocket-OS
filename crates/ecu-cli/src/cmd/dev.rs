@@ -30,7 +30,19 @@ fn read_input(input: &InputArgs) -> anyhow::Result<Vec<u8>> {
                 format_bytes(ecu_dev::MAX_INPUT as u64)
             );
         }
-        return std::fs::read(path).with_context(|| format!("cannot read {}", path.display()));
+        // metadata().len() is 0 for FIFOs and /dev files, so cap the read itself.
+        let mut buf = Vec::new();
+        std::fs::File::open(path)
+            .and_then(|f| f.take(ecu_dev::MAX_INPUT as u64 + 1).read_to_end(&mut buf))
+            .with_context(|| format!("cannot read {}", path.display()))?;
+        if buf.len() > ecu_dev::MAX_INPUT {
+            bail!(
+                "{} is larger than {}",
+                path.display(),
+                format_bytes(ecu_dev::MAX_INPUT as u64)
+            );
+        }
+        return Ok(buf);
     }
     if !std::io::stdin().is_terminal() {
         let mut buf = Vec::new();
@@ -145,13 +157,16 @@ pub fn run(ctx: &Context, args: &DevArgs) -> CmdResult {
                         .iter()
                         .map(|g| {
                             let label = g.name.clone().unwrap_or_else(|| g.index.to_string());
-                            format!("{label}={}", g.text.as_deref().unwrap_or("∅"))
+                            format!(
+                                "{label}={}",
+                                super::printable(g.text.as_deref().unwrap_or("∅"), false)
+                            )
                         })
                         .collect();
                     println!(
                         "  {}  {}  {}",
                         s.dim(&format!("L{:<4}{:>6}..{:<6}", m.line, m.start, m.end)),
-                        s.accent(&m.text),
+                        s.accent(&super::printable(&m.text, false)),
                         s.dim(&groups.join("  "))
                     );
                 }
@@ -203,13 +218,7 @@ pub fn run(ctx: &Context, args: &DevArgs) -> CmdResult {
 
 /// Write decoded bytes to a file the user named; never overwrite unless --force.
 fn write_new(path: &Path, bytes: &[u8], force: bool) -> anyhow::Result<()> {
-    if path.exists() && !force {
-        bail!(
-            "{} already exists (use --force to overwrite)",
-            path.display()
-        );
-    }
-    std::fs::write(path, bytes).with_context(|| format!("cannot write {}", path.display()))?;
+    super::write_user_file(path, bytes, force)?;
     eprintln!(
         "wrote {} to {}",
         format_bytes(bytes.len() as u64),
@@ -242,7 +251,11 @@ pub fn files(ctx: &Context, args: &FilesArgs) -> CmdResult {
     println!("{}", s.label("largest files", 0));
     for f in &summary.largest {
         let rel = f.path.strip_prefix(&args.path).unwrap_or(&f.path);
-        println!("  {:>10}  {}", format_bytes(f.bytes), rel.display());
+        println!(
+            "  {:>10}  {}",
+            format_bytes(f.bytes),
+            super::printable(&rel.display().to_string(), false)
+        );
     }
     println!("\n{}", s.label("by type", 0));
     for t in &summary.by_type {

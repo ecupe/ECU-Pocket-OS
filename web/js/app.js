@@ -1,6 +1,6 @@
 /*!
  * ECU POCKET OS — web/js/app.js
- * (c) MECU Interactive. All rights reserved. v1.0.1.
+ * (c) MECU Interactive. All rights reserved. v1.1.0.
  *
  * Builds the dashboard UI. Everything runs locally: no network requests, no
  * persistent browser storage. Pure logic lives in lib.js (global `ECU`).
@@ -16,7 +16,7 @@
      copied from assets/branding/mecu-emblem.png. Local file only. */
   const CONFIG = {
     emblemSrc: 'assets/mecu-emblem.png',
-    version: 'v1.0.1',
+    version: 'v1.1.0',
     stage: 'Stable',
     chunkBytes: 4 * 1024 * 1024
   };
@@ -1037,7 +1037,7 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
       setDirty(false);
       statusEl.className = 'status ok';
-      statusEl.textContent = '✓ Exported. Bring it back to the drive with `ecu notes import ecu-notes.json --overwrite`.';
+      statusEl.textContent = '✓ Exported to this computer’s Downloads folder (all notes, as plain text). Move it to the ECU drive and run `ecu notes import ecu-notes.json --overwrite`, then delete the downloaded copy.';
     });
 
     search.addEventListener('input', renderList);

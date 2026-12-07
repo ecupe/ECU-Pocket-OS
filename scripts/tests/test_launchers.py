@@ -56,7 +56,9 @@ class LauncherFiles(unittest.TestCase):
             self.assertNotIn(tab_opt, head)
         # The new window runs the ECU shell, given relative to -d so that
         # folder names with spaces, ( ) or & never need quoting.
-        self.assertTrue(tail.endswith("cmd.exe /k shell\\ecu-shell.cmd"), tail)
+        self.assertTrue(tail.endswith('"%ECU_CMD%" /k shell\\ecu-shell.cmd'), tail)
+        self.assertIn('set "ECU_CMD=%SystemRoot%\\System32\\cmd.exe"', text, "cmd.exe by absolute path")
+        self.assertIn("setlocal DisableDelayedExpansion", text)
 
     def test_ecu_shell_rules(self):
         text = (LAUNCHERS / "shell" / "ecu-shell.cmd").read_text(encoding="utf-8")
@@ -65,8 +67,11 @@ class LauncherFiles(unittest.TestCase):
         for line in lines:
             if line.startswith("if "):
                 self.assertNotIn("(", line, f"parenthesised block: {line}")
-        self.assertIn('set "path=%ecu_root%\\bin\\windows-%ecu_arch%;%path%"', lines, "ecu on PATH for this window")
-        self.assertIn("if not defined ecu_shell_no_dashboard ecu.exe dashboard", lines)
+        # ECU's folder is appended, so system tools win over files on the drive,
+        # and cmd never runs programs from the current folder.
+        self.assertIn('set "path=%path%;%ecu_root%\\bin\\windows-%ecu_arch%"', lines)
+        self.assertIn('set "nodefaultcurrentdirectoryinexepath=1"', lines)
+        self.assertIn('if not defined ecu_shell_no_dashboard "%ecu_exe%" dashboard', lines)
         prompts = [l for l in lines if not l.startswith("rem") and " prompt " in f" {l}"]
         self.assertEqual(len(prompts), 2, "ECU prompt with colour (Windows Terminal) and without")
         self.assertTrue(all("ecu" in p for p in prompts), prompts)
@@ -75,6 +80,9 @@ class LauncherFiles(unittest.TestCase):
         text = (LAUNCHERS / "ECU.command").read_text(encoding="utf-8")
         self.assertIn('. "$DIR/shell/env.sh"', text)
         self.assertIn('exec "${SHELL:-/bin/zsh}" -i', text)
+        self.assertIn('"$ECU_BIN" dashboard', text, "ecu by absolute path")
+        env = (LAUNCHERS / "shell" / "env.sh").read_text(encoding="utf-8")
+        self.assertIn('PATH="$PATH:$_ecu_root/bin/', env, "appended, not prepended")
 
 
 class PackageContents(unittest.TestCase):

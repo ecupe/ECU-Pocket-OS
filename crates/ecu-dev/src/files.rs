@@ -3,7 +3,8 @@
 //! Never follows symbolic links or junctions, never opens file contents,
 //! and stops after [`MAX_ENTRIES`] entries so a huge tree cannot stall ECU.
 
-use std::collections::HashMap;
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -40,6 +41,9 @@ pub struct FolderSummary {
     pub links_skipped: u64,
     /// Entries that could not be read (permissions etc.).
     pub unreadable: u64,
+    /// Folders on other filesystems (network shares, /proc…) that were not
+    /// entered (Linux/macOS).
+    pub other_filesystems_skipped: u64,
     /// `true` if MAX_ENTRIES was reached.
     pub truncated: bool,
 }
@@ -62,10 +66,15 @@ pub fn summarize(root: &Path, top: usize) -> std::io::Result<FolderSummary> {
         by_type: vec![],
         links_skipped: 0,
         unreadable: 0,
+        other_filesystems_skipped: 0,
         truncated: false,
     };
+    #[cfg(unix)]
+    let root_dev = std::os::unix::fs::MetadataExt::dev(&meta);
     let mut types: HashMap<String, (u64, u64)> = HashMap::new();
-    let mut all: Vec<FileEntry> = Vec::new();
+    // Only the `top` largest files are kept: memory stays proportional to
+    // `top`, not to the size of the tree.
+    let mut largest: BinaryHeap<Reverse<(u64, PathBuf)>> = BinaryHeap::new();
     let mut stack = vec![root.to_path_buf()];
     let mut seen = 0usize;
 
@@ -85,8 +94,8 @@ pub fn summarize(root: &Path, top: usize) -> std::io::Result<FolderSummary> {
                 continue;
             };
             let path = entry.path();
-            // symlink_metadata does not follow links (junctions report as links too).
-            let Ok(m) = fs::symlink_metadata(&path) else {
+            // DirEntry::metadata does not follow links (junctions report as links too).
+            let Ok(m) = entry.metadata() else {
                 s.unreadable += 1;
                 continue;
             };
@@ -94,6 +103,11 @@ pub fn summarize(root: &Path, top: usize) -> std::io::Result<FolderSummary> {
             if ft.is_symlink() {
                 s.links_skipped += 1;
             } else if ft.is_dir() {
+                #[cfg(unix)]
+                if std::os::unix::fs::MetadataExt::dev(&m) != root_dev {
+                    s.other_filesystems_skipped += 1;
+                    continue;
+                }
                 s.folders += 1;
                 stack.push(path);
             } else if ft.is_file() {
@@ -107,13 +121,19 @@ pub fn summarize(root: &Path, top: usize) -> std::io::Result<FolderSummary> {
                 let t = types.entry(ext).or_default();
                 t.0 += 1;
                 t.1 += len;
-                all.push(FileEntry { path, bytes: len });
+                largest.push(Reverse((len, path)));
+                if largest.len() > top {
+                    largest.pop();
+                }
             }
         }
     }
 
+    let mut all: Vec<FileEntry> = largest
+        .into_iter()
+        .map(|Reverse((bytes, path))| FileEntry { path, bytes })
+        .collect();
     all.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.path.cmp(&b.path)));
-    all.truncate(top);
     s.largest = all;
     let mut by_type: Vec<TypeTotal> = types
         .into_iter()

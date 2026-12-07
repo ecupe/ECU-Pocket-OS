@@ -68,9 +68,16 @@ pub fn open_target(target: &str) -> anyhow::Result<()> {
             .arg(target)
             .status()
     } else if cfg!(target_os = "macos") {
-        Command::new("open").arg(target).status()
+        Command::new(super::system_tool("open", &["/usr/bin/open"]))
+            .arg(target)
+            .status()
     } else {
-        Command::new("xdg-open").arg(target).status()
+        Command::new(super::system_tool(
+            "xdg-open",
+            &["/usr/bin/xdg-open", "/usr/local/bin/xdg-open"],
+        ))
+        .arg(target)
+        .status()
     };
     // explorer.exe returns 1 even on success, so only spawn failures count.
     status

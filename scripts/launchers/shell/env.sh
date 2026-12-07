@@ -8,8 +8,10 @@
 # Nothing on the host is changed; closing the terminal undoes it.
 # ECU.command (macOS) sources this automatically.
 
-if [ -n "${ECU_ROOT:-}" ] && [ -d "$ECU_ROOT/bin" ]; then
-  _ecu_root=$ECU_ROOT
+# ECU.command passes its own folder in _ECU_LAUNCH_ROOT. A leftover ECU_ROOT
+# from another drive is ignored, so sourcing a second drive uses that drive.
+if [ -n "${_ECU_LAUNCH_ROOT:-}" ] && [ -d "$_ECU_LAUNCH_ROOT/bin" ]; then
+  _ecu_root=$_ECU_LAUNCH_ROOT
 else
   if [ -n "${BASH_SOURCE:-}" ]; then
     _ecu_dir=$(dirname -- "$BASH_SOURCE")
@@ -34,8 +36,11 @@ esac
 
 if [ -x "$_ecu_root/bin/$_ecu_os-$_ecu_arch/ecu" ]; then
   ECU_ROOT=$_ecu_root
-  PATH="$_ecu_root/bin/$_ecu_os-$_ecu_arch:$PATH"
-  export ECU_ROOT PATH
+  ECU_BIN="$_ecu_root/bin/$_ecu_os-$_ecu_arch/ecu"
+  # Appended, not prepended: the system's own tools (ssh, git, open) always
+  # win over anything placed on the drive.
+  PATH="$PATH:$_ecu_root/bin/$_ecu_os-$_ecu_arch"
+  export ECU_ROOT ECU_BIN PATH
   echo "ecu is on your PATH for this terminal ($_ecu_os-$_ecu_arch). Try: ecu help"
 else
   echo "ECU: no $_ecu_os-$_ecu_arch build found under $_ecu_root/bin" >&2

@@ -20,6 +20,9 @@ pub const EXPORT_FORMAT: &str = "ecu-notes";
 pub const EXPORT_VERSION: u32 = 1;
 /// Largest single note accepted (1 MiB): notes are text, not file storage.
 pub const MAX_NOTE_BYTES: usize = 1024 * 1024;
+/// Most notes one import may add, and the largest export file read (64 MiB).
+pub const MAX_IMPORT_NOTES: usize = 5_000;
+pub const MAX_IMPORT_BYTES: u64 = 64 * 1024 * 1024;
 
 /// Summary of a note.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -134,7 +137,7 @@ impl Notes {
             if !m.is_file() {
                 continue; // skip links and folders
             }
-            let title = fs::read_to_string(&path)
+            let title = read_capped(&path)
                 .map(|t| title_of(&t, id))
                 .unwrap_or_else(|_| id.to_owned());
             out.push(NoteMeta {
@@ -151,7 +154,7 @@ impl Notes {
     pub fn get(&self, id: &str) -> Result<Note> {
         let path = self.path_of(id)?;
         refuse_link(&path).map_err(|e| CoreError::io(&path, e))?;
-        let body = fs::read_to_string(&path).map_err(|e| CoreError::io(&path, e))?;
+        let body = read_capped(&path)?;
         let m = fs::metadata(&path).map_err(|e| CoreError::io(&path, e))?;
         Ok(Note {
             meta: NoteMeta {
@@ -237,8 +240,20 @@ impl Notes {
                 std::io::Error::from(std::io::ErrorKind::NotFound),
             ));
         }
+        refuse_link(&self.dir).map_err(|e| CoreError::io(&self.dir, e))?;
         let trash = self.dir.join(".trash");
         fs::create_dir_all(&trash).map_err(|e| CoreError::io(&trash, e))?;
+        // A junction or symlink planted at .trash would move the note elsewhere.
+        refuse_link(&trash).map_err(|e| CoreError::io(&trash, e))?;
+        if !fs::symlink_metadata(&trash)
+            .map(|m| m.is_dir())
+            .unwrap_or(false)
+        {
+            return Err(CoreError::io(
+                &trash,
+                std::io::Error::other("notes trash is not a folder"),
+            ));
+        }
         let dest = trash.join(format!("{id}-{}.md", now()));
         fs::rename(&path, &dest).map_err(|e| CoreError::io(&path, e))?;
         Ok(dest)
@@ -275,6 +290,12 @@ impl Notes {
         let doc: ExportDoc = serde_json::from_str(json).map_err(|e| bad(e.to_string()))?;
         if doc.format != EXPORT_FORMAT || doc.version > EXPORT_VERSION {
             return Err(bad(format!("format {} v{}", doc.format, doc.version)));
+        }
+        if doc.notes.len() > MAX_IMPORT_NOTES {
+            return Err(bad(format!(
+                "{} notes (the limit is {MAX_IMPORT_NOTES} per import)",
+                doc.notes.len()
+            )));
         }
         let mut report = ImportReport::default();
         for n in doc.notes {
@@ -383,6 +404,40 @@ pub fn valid_id(id: &str) -> bool {
         && id.chars().count() <= 70
         && id.chars().all(|c| c.is_alphanumeric() || c == '-')
         && !id.starts_with('-')
+        && !is_reserved_name(id)
+}
+
+/// Windows device names (CON, NUL, COM1, LPT¹, …) cannot be file names.
+fn is_reserved_name(id: &str) -> bool {
+    let l = id.to_lowercase();
+    if matches!(l.as_str(), "con" | "prn" | "aux" | "nul") {
+        return true;
+    }
+    let mut chars = l.chars();
+    let prefix: String = chars.by_ref().take(3).collect();
+    let rest: String = chars.collect();
+    (prefix == "com" || prefix == "lpt")
+        && matches!(
+            rest.as_str(),
+            "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
+        )
+}
+
+/// Read a note, refusing anything larger than MAX_NOTE_BYTES (a note file
+/// replaced by something huge must not exhaust memory).
+fn read_capped(path: &Path) -> Result<String> {
+    use std::io::Read;
+    let mut buf = String::new();
+    fs::File::open(path)
+        .and_then(|f| f.take(MAX_NOTE_BYTES as u64 + 1).read_to_string(&mut buf))
+        .map_err(|e| CoreError::io(path, e))?;
+    if buf.len() > MAX_NOTE_BYTES {
+        return Err(CoreError::io(
+            path,
+            std::io::Error::other("note is larger than 1 MiB"),
+        ));
+    }
+    Ok(buf)
 }
 
 fn mtime(m: &fs::Metadata) -> u64 {
@@ -513,6 +568,50 @@ mod tests {
             "id replaced by a slug of the title"
         );
         assert!(!d.path().parent().unwrap().join("evil.md").exists());
+    }
+
+    #[test]
+    fn reserved_device_names_are_not_ids() {
+        for bad in ["con", "NUL", "com1", "lpt9", "com\u{b9}"] {
+            assert!(!valid_id(bad), "{bad} accepted");
+        }
+        assert!(valid_id("con-notes") && valid_id("com10") && valid_id("console"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn linked_trash_is_refused_and_note_stays() {
+        let (d, n) = notes();
+        n.create("Secret plans", "x").unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let ok = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(d.path().join(".trash"))
+            .arg(outside.path())
+            .stdout(std::process::Stdio::null())
+            .status()
+            .unwrap()
+            .success();
+        assert!(ok);
+        assert!(n.remove("secret-plans").is_err());
+        assert!(d.path().join("secret-plans.md").is_file(), "note stays put");
+        assert_eq!(
+            fs::read_dir(outside.path()).unwrap().count(),
+            0,
+            "nothing moved through the junction"
+        );
+    }
+
+    #[test]
+    fn oversized_note_files_are_not_read_whole() {
+        let (d, n) = notes();
+        fs::write(d.path().join("huge.md"), vec![b'a'; MAX_NOTE_BYTES + 10]).unwrap();
+        assert!(n.get("huge").is_err());
+        assert_eq!(
+            n.list().unwrap()[0].title,
+            "huge",
+            "listing still works, using the id as title"
+        );
     }
 
     #[test]

@@ -11,7 +11,9 @@ rem With arguments (ECU.cmd hash file.iso): runs that one command here.
 rem From inside an existing Windows Terminal: opens the dashboard here.
 rem
 rem No parenthesised blocks around paths: folder names may contain ( ) or &.
-setlocal
+rem cmd.exe is started by absolute path, never looked up on the drive.
+setlocal DisableDelayedExpansion
+set "ECU_CMD=%SystemRoot%\System32\cmd.exe"
 set "ARCH=x86_64"
 if /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "ARCH=aarch64"
 if /I "%PROCESSOR_ARCHITEW6432%"=="ARM64" set "ARCH=aarch64"
@@ -28,7 +30,7 @@ rem Window options (-w, --size) must come before the new-tab subcommand and
 rem its options (--title, --tabColor, -d); wt.exe rejects them afterwards.
 rem "%~dp0." avoids a trailing backslash before the closing quote. The shell
 rem script is given relative to -d, so odd folder names never need quoting.
-set WT_ARGS=-w new --size 120,36 new-tab --title "ECU Pocket OS" --tabColor "#3DFF8A" -d "%~dp0." cmd.exe /k shell\ecu-shell.cmd
+set WT_ARGS=-w new --size 120,36 new-tab --title "ECU Pocket OS" --tabColor "#3DFF8A" -d "%~dp0." "%ECU_CMD%" /k shell\ecu-shell.cmd
 if defined ECU_LAUNCHER_DRYRUN goto dryrun
 wt.exe %WT_ARGS%
 if errorlevel 1 goto shellhere
@@ -40,7 +42,7 @@ exit /b 0
 
 :shellhere
 cd /d "%~dp0"
-cmd.exe /k shell\ecu-shell.cmd
+"%ECU_CMD%" /k shell\ecu-shell.cmd
 exit /b 0
 
 :inline

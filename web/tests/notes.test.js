@@ -55,3 +55,16 @@ test('search is case-insensitive over title and body', () => {
   assert.equal(notes.search(list, 'other').length, 1);
   assert.equal(notes.search(list, '').length, 2);
 });
+
+test('ids that are Object.prototype names round-trip unchanged', () => {
+  const doc = JSON.stringify({ format: 'ecu-notes', version: 1, notes: [
+    { id: 'constructor', title: 'C', body: '# C\n' }, { id: 'tostring', title: 'T', body: '# T\n' }] });
+  assert.deepEqual(notes.parseExport(doc).notes.map((n) => n.id), ['constructor', 'tostring']);
+  assert.equal(notes.create([], 'constructor', '')[0].id, 'constructor');
+});
+
+test('reserved Windows device names are not valid ids', () => {
+  for (const bad of ['con', 'NUL', 'com1', 'lpt9', 'com¹']) assert.equal(notes.validId(bad), false, bad);
+  assert.equal(notes.validId('console'), true);
+});
+

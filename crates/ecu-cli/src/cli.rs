@@ -287,7 +287,7 @@ pub enum DevCmd {
         #[arg(short = 'm', long)]
         multi_line: bool,
         /// Stop after N matches (0 = all).
-        #[arg(long, default_value_t = 0)]
+        #[arg(long, default_value_t = 10_000)]
         limit: usize,
         #[arg(long)]
         json: bool,

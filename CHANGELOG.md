@@ -2,11 +2,13 @@
 
 All notable changes to ECU Pocket OS are recorded here ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/)).
 
-## [Unreleased]
+## [1.1.0] (2026-12-07)
+
+The ECU shell, developer tools, notes on the drive, home lab profiles and more hardware info.
 
 ### Added
-- **Hardware:** GPU, battery and USB devices in `ecu hardware` and the System tab. USB devices
-  are listed but never opened, and serial numbers are not collected.
+- **Hardware:** GPU, battery and USB devices in `ecu hardware` and the System tab. ECU never keeps,
+  shows or logs serial numbers.
 - **Developer tools:** `ecu dev json|xml|regex|encode|decode` and `ecu files <folder>`, from the new
   `ecu-dev` crate, plus a dashboard **Tools** tab with live base64/hex/URL/SHA-256 and a JSON check.
 - **Notes on the drive:** `ecu notes list|new|show|edit|append|search|rm|export|import` (Markdown
@@ -18,6 +20,20 @@ All notable changes to ECU Pocket OS are recorded here ([Keep a Changelog](https
   and pressing `q` drops you to an `ECU` prompt instead of closing the window. `ecu` is on the PATH
   of that window only, and normal system commands work too. `shell/env.sh` does the same for any
   Linux or macOS terminal (`. shell/env.sh`).
+
+### Security (from the pre-release review)
+- `ecu home` refuses dashboard URLs that carry credentials (`user:password@`, `?token=`), and
+  refusal messages never echo them.
+- `ecu notes rm` refuses a linked `notes/.trash`, so a note can never be moved out of the drive.
+- **ECU shell (Windows):** cmd no longer runs programs from the current folder; ECU's folder is
+  appended to PATH, not prepended; `ecu.exe` and `cmd.exe` are started by absolute path. Files placed
+  on the drive can no longer shadow `ssh`, `git` or `ping`.
+- **Linux and macOS:** `env.sh` appends to PATH, and ECU starts `ssh`, `open`, `xdg-open` and
+  editors without searching its own folder.
+- Text from devices, imported notes and file names is stripped of terminal control characters.
+- `--out` and `notes export` never write through links. Input, regex output and imports are size
+  limited. `ecu files` keeps memory bounded and stays on one filesystem.
+- Note ids can no longer be Windows device names (`con`, `nul`, `com1`, …).
 
 ## [1.0.1] (2026-12-07)
 

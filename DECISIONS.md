@@ -68,7 +68,7 @@ Requested by the project director, superseding the v0.1 "no network discovery" r
 ### D9: v1.1 features (2026-12-07)
 - **New dependencies, all permissive:**
   - `starship-battery` (ISC; the maintained fork of `battery`)
-  - `nusb` (MIT/Apache; lists USB devices without opening them, pure Rust)
+  - `nusb` (MIT/Apache; pure-Rust USB enumeration; ECU reads only IDs and names)
   - `quick-xml` (MIT; never resolves external entities)
   - `regex` (linear-time, no catastrophic backtracking)
   - `base64`

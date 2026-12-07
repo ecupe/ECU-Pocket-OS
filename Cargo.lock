@@ -475,7 +475,7 @@ dependencies = [
 
 [[package]]
 name = "ecu-cli"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -496,7 +496,7 @@ dependencies = [
 
 [[package]]
 name = "ecu-core"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "blake3",
  "ecu-platform",
@@ -512,7 +512,7 @@ dependencies = [
 
 [[package]]
 name = "ecu-dev"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "base64 0.22.1",
  "hex",
@@ -526,7 +526,7 @@ dependencies = [
 
 [[package]]
 name = "ecu-hardware"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "nusb",
  "serde",
@@ -537,14 +537,14 @@ dependencies = [
 
 [[package]]
 name = "ecu-platform"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "tempfile",
 ]
 
 [[package]]
 name = "ecu-sec"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "log",
  "serde",
@@ -556,7 +556,7 @@ dependencies = [
 
 [[package]]
 name = "ecu-tui"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "ecu-core",
  "ecu-dev",

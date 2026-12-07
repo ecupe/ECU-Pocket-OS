@@ -10,8 +10,8 @@ Never add code that does any of the following:
   background, persists itself, or hides processes;
 - escalates privileges, requests admin or elevation, bypasses OS restrictions, or disables security
   software;
-- collects credentials or transmits data (no telemetry, updates or cloud calls). Network code lives only
-  in `ecu-sec`, is **opt-in** (`network.enabled`, default false), runs only when the user starts a command,
+- collects credentials or transmits data (no telemetry, updates or cloud calls). Network code lives
+  in `ecu-sec` and `ecu home` (gated by `cmd::network_gate`), is **opt-in** (`network.enabled`, default false), runs only when the user starts a command,
   and only against destinations the user names. Discovery is limited to private/CGNAT/link-local/loopback
   ranges unless the user passes `--allow-public`; multicast/reserved space is never swept; max a /16;
 - writes to the host. ECU writes only inside the resolved portable home (`<home>/data`), and nothing

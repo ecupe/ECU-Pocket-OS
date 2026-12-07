@@ -43,7 +43,7 @@ pub fn run(ctx: &Context, args: &NotesArgs) -> CmdResult {
                     println!(
                         "  {}  {}  {}",
                         s.accent(&format!("{:<28}", n.id)),
-                        n.title,
+                        super::printable(&n.title, false),
                         s.dim(&format!(
                             "{} {} {}",
                             ecu_core::logging::rfc3339_utc(n.modified)
@@ -79,7 +79,12 @@ pub fn run(ctx: &Context, args: &NotesArgs) -> CmdResult {
         }
         NotesCmd::Show { id } => {
             let note = notes.get(id)?;
-            print!("{}", note.body);
+            let body = if std::io::stdout().is_terminal() {
+                super::printable(&note.body, true)
+            } else {
+                note.body.clone()
+            };
+            print!("{body}");
             if !note.body.ends_with('\n') {
                 println!();
             }
@@ -106,9 +111,17 @@ pub fn run(ctx: &Context, args: &NotesArgs) -> CmdResult {
                 println!("{}", serde_json::to_string_pretty(&hits)?);
             } else {
                 for h in &hits {
-                    println!("{}  {}", s.accent(&h.meta.id), h.meta.title);
+                    println!(
+                        "{}  {}",
+                        s.accent(&h.meta.id),
+                        super::printable(&h.meta.title, false)
+                    );
                     for (line, text) in h.lines.iter().take(5) {
-                        println!("  {}  {text}", s.dim(&format!("{line:>4}")));
+                        println!(
+                            "  {}  {}",
+                            s.dim(&format!("{line:>4}")),
+                            super::printable(text, false)
+                        );
                     }
                 }
                 eprintln!("{}", s.dim(&format!("{} note(s) match", hits.len())));
@@ -130,15 +143,8 @@ pub fn run(ctx: &Context, args: &NotesArgs) -> CmdResult {
             log::info!(target: "ecu_cli", "note moved to trash");
         }
         NotesCmd::Export { file, force } => {
-            if file.exists() && !force {
-                bail!(
-                    "{} already exists (use --force to overwrite)",
-                    file.display()
-                );
-            }
             let json = notes.export_json()?;
-            std::fs::write(file, &json)
-                .with_context(|| format!("cannot write {}", file.display()))?;
+            super::write_user_file(file, json.as_bytes(), *force)?;
             println!(
                 "{} exported {} note(s) to {}",
                 s.ok_mark(),
@@ -151,8 +157,19 @@ pub fn run(ctx: &Context, args: &NotesArgs) -> CmdResult {
             );
         }
         NotesCmd::Import { file, overwrite } => {
-            let json = std::fs::read_to_string(file)
+            let mut json = String::new();
+            std::fs::File::open(file)
+                .and_then(|f| {
+                    f.take(ecu_core::notes::MAX_IMPORT_BYTES + 1)
+                        .read_to_string(&mut json)
+                })
                 .with_context(|| format!("cannot read {}", file.display()))?;
+            if json.len() as u64 > ecu_core::notes::MAX_IMPORT_BYTES {
+                bail!(
+                    "{} is larger than 64 MiB; that is not a notes export",
+                    file.display()
+                );
+            }
             let r = notes.import_json(&json, *overwrite)?;
             println!(
                 "{} imported: {} added {d} {} updated {d} {} skipped{}",
@@ -202,8 +219,17 @@ fn open_editor(path: &std::path::Path) -> anyhow::Result<()> {
                 let prog = parts.next().unwrap_or_default();
                 (PathBuf::from(prog), parts.collect())
             }
-            None if which("nano") => (PathBuf::from("nano"), vec![]),
-            None => (PathBuf::from("vi"), vec![]),
+            None => {
+                let nano = super::system_tool("nano", &["/usr/bin/nano", "/bin/nano"]);
+                if nano.is_absolute() {
+                    (nano, vec![])
+                } else {
+                    (
+                        super::system_tool("vi", &["/usr/bin/vi", "/bin/vi"]),
+                        vec![],
+                    )
+                }
+            }
         }
     };
     let status = Command::new(&program)
@@ -215,9 +241,4 @@ fn open_editor(path: &std::path::Path) -> anyhow::Result<()> {
         bail!("the editor exited with {status}");
     }
     Ok(())
-}
-
-fn which(name: &str) -> bool {
-    std::env::var_os("PATH")
-        .is_some_and(|paths| std::env::split_paths(&paths).any(|d| d.join(name).is_file()))
 }

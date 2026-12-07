@@ -167,7 +167,7 @@ fn print_gpus(s: &Style, snap: &HardwareSnapshot) {
             .memory_total
             .map(|m| format!("  {}", s.dim(&format_bytes(m))))
             .unwrap_or_default();
-        println!("  {}{mem}", g.name);
+        println!("  {}{mem}", super::printable(&g.name, false));
     }
     println!();
 }
@@ -199,7 +199,11 @@ fn print_usb(s: &Style, snap: &HardwareSnapshot) {
         println!("  {}", s.dim("no USB devices reported"));
     }
     for d in &snap.usb {
-        println!("  {}  {}", s.dim(&d.id()), d.display_name());
+        println!(
+            "  {}  {}",
+            s.dim(&d.id()),
+            super::printable(&d.display_name(), false)
+        );
     }
     println!();
 }

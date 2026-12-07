@@ -182,13 +182,7 @@ impl HostProfile {
             }
         }
         if let Some(w) = &self.web {
-            let ok = (w.starts_with("https://") || w.starts_with("http://"))
-                && !w
-                    .chars()
-                    .any(|c| c.is_whitespace() || c == '"' || c == '\'');
-            if !ok {
-                return Err(bad("web", w, "an http:// or https:// URL"));
-            }
+            check_web_url(w)?;
         }
         if let Some(id) = &self.identity {
             if id.contains("-----BEGIN") || id.contains('\n') {
@@ -259,6 +253,68 @@ impl HostProfile {
         ports.dedup_by_key(|p| p.1);
         ports
     }
+}
+
+/// Query parameter names that carry credentials.
+const SECRET_PARAMS: &[&str] = &[
+    "password",
+    "passwd",
+    "pass",
+    "pwd",
+    "token",
+    "access_token",
+    "api_key",
+    "apikey",
+    "key",
+    "secret",
+    "auth",
+    "authorization",
+    "session",
+    "sid",
+    "ticket",
+    "csrf",
+    "csrfpreventiontoken",
+];
+
+/// A dashboard URL: http(s), a strict character set, and no credentials —
+/// neither `user:password@` nor secret-looking query parameters.
+fn check_web_url(w: &str) -> Result<()> {
+    let refuse = |why: &str| -> Result<()> { Err(bad("web", "(not shown)", why)) };
+    let rest = match w
+        .strip_prefix("https://")
+        .or_else(|| w.strip_prefix("http://"))
+    {
+        Some(r) => r,
+        None => return refuse("an http:// or https:// URL"),
+    };
+    if w.len() > 300
+        || !w
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-._~:/?#[]=&%".contains(c))
+    {
+        return refuse("a plain URL (letters, digits and - . _ ~ : / ? # [ ] = & %)");
+    }
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if authority.is_empty() {
+        return refuse("a URL with a host");
+    }
+    if authority.contains('@') {
+        return refuse("a URL without user:password@ — ECU never stores credentials");
+    }
+    if let Some(query) = rest
+        .split_once('?')
+        .map(|(_, q)| q.split('#').next().unwrap_or(""))
+    {
+        for pair in query.split('&') {
+            let name = pair.split('=').next().unwrap_or("").to_ascii_lowercase();
+            if SECRET_PARAMS.contains(&name.as_str()) {
+                return refuse(
+                    "a URL without passwords or tokens in it — ECU never stores credentials",
+                );
+            }
+        }
+    }
+    Ok(())
 }
 
 fn host_for_url(host: &str) -> String {
@@ -539,8 +595,35 @@ mod tests {
         assert_eq!(url_port("https://nas.local/ui"), Some(443));
         assert_eq!(url_port("http://[fd00::1]:8080/"), Some(8080));
         let mut bad_web = profile("x", "h");
-        bad_web.web = Some("javascript:alert(1)".into());
-        assert!(bad_web.validate().is_err());
+        for url in [
+            "javascript:alert(1)",
+            "https://root:hunter2@192.168.1.10:8006",
+            "https://pve:8006/?token=abc",
+            "https://pve:8006/#/?ticket=PVE:root",
+            "https://pve:8006/a,b",
+            "https://pve:8006/a^b",
+            "https://",
+        ] {
+            bad_web.web = Some(url.into());
+            assert!(bad_web.validate().is_err(), "{url} accepted");
+        }
+        for url in [
+            "https://192.168.1.10:8006",
+            "http://[fd00::1]:8080/ui?view=nodes#top",
+            "https://nas.local/",
+        ] {
+            bad_web.web = Some(url.into());
+            assert!(bad_web.validate().is_ok(), "{url} refused");
+        }
+        // The refusal message never echoes the URL (it may contain a password).
+        bad_web.web = Some("https://root:hunter2@pve".into());
+        assert!(
+            !bad_web
+                .validate()
+                .unwrap_err()
+                .to_string()
+                .contains("hunter2")
+        );
     }
 
     #[test]

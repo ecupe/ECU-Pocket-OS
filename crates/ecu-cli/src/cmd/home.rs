@@ -206,5 +206,12 @@ fn ssh_program() -> anyhow::Result<PathBuf> {
             "the Windows OpenSSH client is not installed (Settings → System → Optional features → OpenSSH Client)"
         );
     }
-    Ok(PathBuf::from("ssh"))
+    Ok(super::system_tool(
+        "ssh",
+        &[
+            "/usr/bin/ssh",
+            "/usr/local/bin/ssh",
+            "/opt/homebrew/bin/ssh",
+        ],
+    ))
 }

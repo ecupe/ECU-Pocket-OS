@@ -41,6 +41,9 @@ pub fn test(pattern: &str, text: &str, opts: Options) -> Result<Vec<Match>, Stri
         .map_err(|e| e.to_string())?;
     let names: Vec<Option<String>> = re.capture_names().map(|n| n.map(str::to_owned)).collect();
     let mut out = Vec::new();
+    // Count lines incrementally: rescanning from the start for every match
+    // would be quadratic on large inputs.
+    let (mut line, mut scanned) = (1usize, 0usize);
     for caps in re.captures_iter(text) {
         let m = caps.get(0).expect("group 0 always matches");
         let groups = (1..caps.len())
@@ -53,7 +56,11 @@ pub fn test(pattern: &str, text: &str, opts: Options) -> Result<Vec<Match>, Stri
         out.push(Match {
             start: m.start(),
             end: m.end(),
-            line: text[..m.start()].matches('\n').count() + 1,
+            line: {
+                line += text[scanned..m.start()].matches('\n').count();
+                scanned = m.start();
+                line
+            },
             text: m.as_str().to_owned(),
             groups,
         });

@@ -21,12 +21,13 @@ if [ -t 1 ]; then
   printf '\033[8;36;120t'            # ask Terminal for 120x36, sized for the dashboard
 fi
 
-ECU_ROOT=$DIR
+_ECU_LAUNCH_ROOT=$DIR
 . "$DIR/shell/env.sh" >/dev/null
-if command -v ecu >/dev/null 2>&1; then
-  ecu dashboard
+unset _ECU_LAUNCH_ROOT
+if [ -n "${ECU_BIN:-}" ] && [ -x "$ECU_BIN" ]; then
+  "$ECU_BIN" dashboard
   echo
-  ecu version
+  "$ECU_BIN" version
   echo
   echo "  ecu help      list ECU commands        ecu         reopen the dashboard"
   echo "  ecu doctor    check this Mac           exit        close this session"

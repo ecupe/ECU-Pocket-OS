@@ -3,8 +3,8 @@
 //! Read-only host information through documented OS APIs (via `sysinfo`).
 //!
 //! Privacy: no serial numbers, MAC addresses, machine GUIDs, user names or
-//! host names are collected. USB devices are listed, never opened, and their
-//! serial numbers are skipped. The `sysinfo` crate is built without its
+//! host names are collected. USB and battery serial numbers are never kept,
+//! shown or logged (the enumeration libraries may read them in memory). The `sysinfo` crate is built without its
 //! `network` and `user` features.
 //!
 //! Tests use [`FixtureSource`] so no real values are ever faked; the live

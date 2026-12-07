@@ -4,9 +4,10 @@ ECU Pocket OS is designed for your own devices and systems. It is offline-first 
 
 ## What ECU does not do
 - **No network activity unless you opt in.** There is no telemetry, no update check, no crash
-  reporting and no cloud feature, and no HTTP/TLS library is in the dependency tree. The only
-  network feature is `ecu sec hosts`, which sends ICMP echo requests (pings) to a range you name,
-  and it works only after you run `ecu settings set network.enabled true` (default: false).
+  reporting and no cloud feature, and no HTTP/TLS library is in the dependency tree. The network
+  features work only after you run `ecu settings set network.enabled true` (default: false):
+  - `ecu sec hosts` sends ICMP echo requests (pings) to a range you name.
+  - `ecu home ssh`, `ecu home open` and `ecu home check` act on hosts you saved.
 - **No automatic execution.** Nothing runs when the drive is inserted. There is no `autorun.inf`,
   installer, service, scheduled task or registry entry.
 - **No elevation.** The Windows executable uses the default `asInvoker` manifest and never asks
@@ -22,8 +23,10 @@ ECU Pocket OS is designed for your own devices and systems. It is offline-first 
 - **Battery:** charge, state and time remaining.
 - **Disks:** mounted volumes, as mount point, file system, capacity and free space only, never their
   contents.
-- **USB devices:** vendor/product IDs and names as the OS lists them. Devices are never opened, and
-  **serial numbers are not read**.
+- **USB devices:** vendor/product IDs and names as the OS lists them. ECU never keeps, shows or logs
+  serial numbers. While listing devices and batteries, the libraries ECU uses (nusb,
+  starship-battery) may read them in memory as part of the standard descriptors, and ECU discards
+  them. Only read requests are made; no device is configured or written to.
 - **Temperatures:** sensors where the OS exposes them. These values are shown on
 screen or printed when you ask (`--json`). They are not saved.
 
@@ -43,7 +46,7 @@ a link planted in `data/` cannot redirect writes elsewhere.
 | `data/logs/ecu.log` (+ `ecu.log.1`) | Each run, unless `log_level = "off"`. One line per command with the command name and, on failure, only an error category such as `io:NotFound`. Never file paths, contents or user names. |
 | `data/.ecu-write-probe` | Created and deleted at once to check writability |
 | `data/notes/*.md` (+ `notes/.trash/`) | When you create notes with `ecu notes`. Plain Markdown on the drive. Deleting moves a note to the trash folder. |
-| `data/homelab.toml` | When you save hosts with `ecu home add`: names, host names/IPs, user names, ports, dashboard URLs and SSH key **paths**. Passwords, tokens and key contents are refused. |
+| `data/homelab.toml` | When you save hosts with `ecu home add`: names, host names/IPs, user names, ports, dashboard URLs and SSH key **paths**. Passwords, tokens and key contents are refused, including `user:password@` and `?token=` in URLs. |
 
 In **ephemeral mode** (no portable home found) ECU writes nothing at all.
 
