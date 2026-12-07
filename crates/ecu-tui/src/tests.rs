@@ -156,6 +156,38 @@ fn hash_and_help_tabs() {
 }
 
 #[test]
+fn tools_tab_converts_live() {
+    use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+    let mut app = app_with(GlyphLevel::Full, "hardware-windows-x86_64");
+    app.on_key(KeyEvent::new(KeyCode::Char('4'), KeyModifiers::NONE));
+    assert_eq!(app.tab, Tab::Tools);
+    let empty = screen(&render(&app, 120, 40));
+    assert!(empty.contains("press enter, then type or paste text"));
+
+    app.on_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+    for c in "ECU Pocket OS".chars() {
+        app.on_key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE));
+    }
+    // Tab inside the Tools input must not jump into the Hash tab's fields.
+    app.on_key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
+    let s = screen(&render(&app, 120, 40));
+    assert!(s.contains("RUNVIFBvY2tldCBPUw=="), "base64");
+    assert!(s.contains("4543552050"), "hex");
+    assert!(s.contains("ECU%20Pocket%20OS"), "url");
+    assert!(s.contains("13 characters · 13 bytes"));
+    insta::assert_snapshot!("tools_tab", s);
+
+    app.on_key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+    app.on_paste("{\"a\": [1, 2]}");
+    let s = screen(&render(&app, 120, 40));
+    assert!(
+        s.contains("valid JSON · object · depth 2 · 4 values"),
+        "{s}"
+    );
+}
+
+#[test]
 fn layout_toggle_forces_compact() {
     let mut app = app_with(GlyphLevel::Full, "hardware-windows-x86_64");
     app.layout = LayoutMode::Compact;

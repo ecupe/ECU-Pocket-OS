@@ -44,6 +44,7 @@ pub fn draw(f: &mut Frame, app: &App) {
         Tab::Overview => draw_overview(f, app, body, d),
         Tab::System => draw_system(f, app, body, d),
         Tab::Hash => draw_hash(f, app, body),
+        Tab::Tools => draw_tools(f, app, body),
         Tab::Help => draw_help(f, app, body, d),
     }
     draw_rule(f, app, rule2);
@@ -106,6 +107,8 @@ fn draw_footer(f: &mut Frame, app: &App, area: Rect) {
             ("esc", "done"),
             ("ctrl+u", "clear"),
         ],
+        (Tab::Tools, Focus::Tool) => &[("esc", "done"), ("ctrl+u", "clear"), ("ctrl+c", "quit")],
+        (Tab::Tools, _) => &[("enter", "type text"), ("1-5", "tabs"), ("q", "quit")],
         (Tab::Hash, Focus::None) => &[
             ("enter", "file"),
             ("v", "verify"),
@@ -115,7 +118,7 @@ fn draw_footer(f: &mut Frame, app: &App, area: Rect) {
             ("q", "quit"),
         ],
         _ => &[
-            ("1-4", "tabs"),
+            ("1-5", "tabs"),
             ("t", "theme"),
             ("c", "density"),
             ("?", "help"),
@@ -618,10 +621,109 @@ fn draw_hash(f: &mut Frame, app: &App, area: Rect) {
     f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
 }
 
+/// Live conversions of whatever text the user types.
+fn draw_tools(f: &mut Frame, app: &App, area: Rect) {
+    use ecu_dev::codec::Codec;
+
+    let t = &app.theme;
+    let w = area.width as usize;
+    let input = &app.tools_input;
+    let mut lines = section(
+        app,
+        "input",
+        vec![field(
+            app,
+            input,
+            app.hash.focus == Focus::Tool,
+            "press enter, then type or paste text",
+            w,
+        )],
+    );
+
+    if input.is_empty() {
+        lines.push(Line::styled(
+            "Encodings, a SHA-256 checksum and a JSON check appear here as you type.",
+            t.s_dim(),
+        ));
+        lines.push(Line::styled(
+            "More tools in the ECU shell: ecu dev json | xml | regex | encode | decode, ecu files",
+            t.s_dim(),
+        ));
+        f.render_widget(Paragraph::new(lines), area);
+        return;
+    }
+
+    let bytes = input.as_bytes();
+    let value_w = w.saturating_sub(10);
+    let row = |label: &str, value: String| {
+        Line::from(vec![
+            Span::styled(format!("{label:<9} "), t.s_dim()),
+            Span::styled(truncate_middle(&value, value_w), t.s_text()),
+        ])
+    };
+    let mut out = vec![row(
+        "length",
+        format!(
+            "{} characters {} {} bytes",
+            input.chars().count(),
+            app.glyphs.dot,
+            bytes.len()
+        ),
+    )];
+    for codec in Codec::ALL {
+        out.push(row(codec.name(), codec.encode(bytes)));
+    }
+    out.push(row(
+        "sha-256",
+        ecu_core::hash::hash_bytes(ecu_core::hash::Algorithm::Sha256, bytes),
+    ));
+    lines.extend(section(app, "conversions", out));
+
+    // Decoding hints: show what the input means if it is already encoded.
+    let mut decoded = vec![];
+    for codec in Codec::ALL {
+        if let Ok(d) = codec.decode(input)
+            && let Ok(text) = String::from_utf8(d)
+            && text != *input
+            && !text.trim().is_empty()
+        {
+            decoded.push(row(codec.name(), text));
+        }
+    }
+    if !decoded.is_empty() {
+        lines.extend(section(app, "decoded", decoded));
+    }
+
+    let trimmed = input.trim_start();
+    if trimmed.starts_with('{') || trimmed.starts_with('[') {
+        let verdict = match ecu_dev::json::validate(input) {
+            Ok(v) => Line::styled(
+                format!(
+                    "{} valid JSON {d} {} {d} depth {} {d} {} values",
+                    app.glyphs.ok,
+                    v.root,
+                    v.depth,
+                    v.values,
+                    d = app.glyphs.dot
+                ),
+                t.s_accent(),
+            ),
+            Err(e) => Line::styled(e.to_string(), t.s_warn()),
+        };
+        lines.extend(section(app, "json", vec![verdict]));
+    }
+    f.render_widget(Paragraph::new(lines), area);
+}
+
 fn draw_help(f: &mut Frame, app: &App, area: Rect, d: Density) {
     let t = &app.theme;
     let keys = vec![
-        kv(t, "1 2 3 4", "overview · system · hash · help", 12),
+        kv(
+            t,
+            "1 2 3 4 5",
+            "overview · system · hash · tools · help",
+            12,
+        ),
         kv(t, "tab / ← →", "next / previous tab", 12),
         kv(t, "t", "cycle theme (phosphor · mono · neutral)", 12),
         kv(t, "c", "toggle compact / expanded", 12),

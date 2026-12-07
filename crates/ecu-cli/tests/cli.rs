@@ -136,7 +136,7 @@ fn hash_match_mismatch_and_errors() {
 #[test]
 fn planned_commands_exit_3() {
     let home = TempDir::new().unwrap();
-    for c in ["network", "home", "dev", "files", "notes", "vault", "ai"] {
+    for c in ["network", "home", "notes", "vault", "ai"] {
         ecu(&home)
             .arg(c)
             .assert()
@@ -379,4 +379,104 @@ fn settings_lists_network_opt_in() {
         .assert()
         .success()
         .stdout(predicate::str::contains("network.enabled"));
+}
+
+// ------------------------------------------------------------------ ecu dev / files
+
+#[test]
+fn dev_json_from_stdin_keeps_key_order() {
+    let home = TempDir::new().unwrap();
+    ecu(&home)
+        .args(["dev", "json", "minify"])
+        .write_stdin("{ \"z\": 1,\n  \"a\": [true] }")
+        .assert()
+        .success()
+        .stdout("{\"z\":1,\"a\":[true]}\n");
+    ecu(&home)
+        .args(["dev", "json", "validate"])
+        .write_stdin("{\"a\": 1,}")
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains("line 1, column 9"));
+}
+
+#[test]
+fn dev_xml_and_regex_exit_codes() {
+    let home = TempDir::new().unwrap();
+    ecu(&home)
+        .args(["dev", "xml", "validate", "<a><b/></a>"])
+        .assert()
+        .success();
+    ecu(&home)
+        .args(["dev", "xml", "validate", "<a><b></a>"])
+        .assert()
+        .code(1);
+    ecu(&home)
+        .args(["dev", "regex", r"\d+", "port 8006 and 22"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("8006"));
+    ecu(&home)
+        .args(["dev", "regex", "zzz", "abc"])
+        .assert()
+        .code(1);
+    ecu(&home)
+        .args(["dev", "regex", "(unclosed", "abc"])
+        .assert()
+        .code(2);
+}
+
+#[test]
+fn dev_encode_decode_and_binary_safety() {
+    let home = TempDir::new().unwrap();
+    ecu(&home)
+        .args(["dev", "encode", "base64", "ECU"])
+        .assert()
+        .success()
+        .stdout("RUNV\n");
+    ecu(&home)
+        .args(["dev", "decode", "hex", "4543 55"])
+        .assert()
+        .success()
+        .stdout("ECU\n");
+    // Binary output is never dumped to the terminal.
+    ecu(&home)
+        .args(["dev", "decode", "base64", "AP8="])
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains("--out"));
+    let out = home.path().join("bin.dat");
+    ecu(&home)
+        .args(["dev", "decode", "base64", "AP8=", "--out"])
+        .arg(&out)
+        .assert()
+        .success();
+    assert_eq!(std::fs::read(&out).unwrap(), vec![0x00, 0xff]);
+    // --out never overwrites without --force.
+    ecu(&home)
+        .args(["dev", "decode", "base64", "AA==", "--out"])
+        .arg(&out)
+        .assert()
+        .code(1);
+    assert_eq!(std::fs::read(&out).unwrap(), vec![0x00, 0xff]);
+}
+
+#[test]
+fn files_summary_json() {
+    let home = TempDir::new().unwrap();
+    let dir = home.path().join("tree");
+    std::fs::create_dir_all(dir.join("sub")).unwrap();
+    std::fs::write(dir.join("a.iso"), vec![0u8; 3000]).unwrap();
+    std::fs::write(dir.join("sub/b.txt"), "hello").unwrap();
+    let out = ecu(&home)
+        .arg("files")
+        .arg(&dir)
+        .arg("--json")
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["files"], 2);
+    assert_eq!(v["bytes"], 3005);
+    assert!(v["largest"][0]["path"].as_str().unwrap().ends_with("a.iso"));
 }

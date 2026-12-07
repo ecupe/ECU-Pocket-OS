@@ -1,4 +1,5 @@
 pub mod dashboard;
+pub mod dev;
 pub mod doctor;
 pub mod hardware;
 pub mod hash;

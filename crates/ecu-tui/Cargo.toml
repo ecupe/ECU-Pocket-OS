@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 ecu-core = { version = "1.0.1", path = "../ecu-core" }
+ecu-dev = { version = "1.0.1", path = "../ecu-dev" }
 ecu-hardware = { version = "1.0.1", path = "../ecu-hardware" }
 ecu-platform = { version = "1.0.1", path = "../ecu-platform" }
 ratatui = { version = "0.30.2", default-features = false, features = ["crossterm", "std", "layout-cache"] }

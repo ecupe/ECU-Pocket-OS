@@ -19,16 +19,18 @@ pub enum Tab {
     Overview,
     System,
     Hash,
+    Tools,
     Help,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 4] = [Tab::Overview, Tab::System, Tab::Hash, Tab::Help];
+    pub const ALL: [Tab; 5] = [Tab::Overview, Tab::System, Tab::Hash, Tab::Tools, Tab::Help];
     pub fn title(self) -> &'static str {
         match self {
             Tab::Overview => "overview",
             Tab::System => "system",
             Tab::Hash => "hash",
+            Tab::Tools => "tools",
             Tab::Help => "help",
         }
     }
@@ -44,6 +46,8 @@ impl Tab {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Focus {
     None,
+    /// The Tools tab input.
+    Tool,
     Path,
     Verify,
 }
@@ -99,6 +103,8 @@ pub struct App {
     pub snapshot: HardwareSnapshot,
     pub cpu_history: VecDeque<f32>,
     pub hash: HashPanel,
+    /// Text typed into the Tools tab.
+    pub tools_input: String,
     pub tick: u64,
     pub quit: bool,
     pub settings_dirty: bool,
@@ -130,6 +136,7 @@ impl App {
             layout,
             snapshot,
             cpu_history: VecDeque::with_capacity(HISTORY),
+            tools_input: String::new(),
             hash: HashPanel {
                 path: String::new(),
                 expected: String::new(),
@@ -185,6 +192,8 @@ impl App {
         match self.hash.focus {
             Focus::Path => self.hash.path.push_str(clean.trim_matches('"')),
             Focus::Verify => self.hash.expected.push_str(clean.trim()),
+            Focus::Tool => self.tools_input.push_str(&clean),
+            Focus::None if self.tab == Tab::Tools => self.tools_input = clean,
             Focus::None if self.tab == Tab::Hash => {
                 self.hash.path = clean.trim().trim_matches('"').to_owned();
             }
@@ -206,7 +215,8 @@ impl App {
             KeyCode::Char('1') => self.tab = Tab::Overview,
             KeyCode::Char('2') => self.tab = Tab::System,
             KeyCode::Char('3') => self.tab = Tab::Hash,
-            KeyCode::Char('4') | KeyCode::Char('?') => self.tab = Tab::Help,
+            KeyCode::Char('4') => self.tab = Tab::Tools,
+            KeyCode::Char('5') | KeyCode::Char('?') => self.tab = Tab::Help,
             KeyCode::Tab | KeyCode::Right | KeyCode::Char('l') => self.tab = self.tab.offset(1),
             KeyCode::BackTab | KeyCode::Left | KeyCode::Char('h') => self.tab = self.tab.offset(-1),
             KeyCode::Char('t') => self.cycle_theme(),
@@ -217,6 +227,9 @@ impl App {
                 };
             }
             _ if self.tab == Tab::Hash => self.on_hash_key(key),
+            KeyCode::Enter | KeyCode::Char('e') | KeyCode::Char('i') if self.tab == Tab::Tools => {
+                self.hash.focus = Focus::Tool;
+            }
             _ => {}
         }
     }
@@ -245,11 +258,12 @@ impl App {
         let field = match self.hash.focus {
             Focus::Path => &mut self.hash.path,
             Focus::Verify => &mut self.hash.expected,
+            Focus::Tool => &mut self.tools_input,
             Focus::None => return,
         };
         match key.code {
             KeyCode::Esc => self.hash.focus = Focus::None,
-            KeyCode::Tab => {
+            KeyCode::Tab if self.hash.focus != Focus::Tool => {
                 self.hash.focus = if self.hash.focus == Focus::Path {
                     Focus::Verify
                 } else {

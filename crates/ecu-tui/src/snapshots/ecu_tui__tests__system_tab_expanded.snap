@@ -4,7 +4,7 @@ expression: s
 ---
 "  ▲ MECU  ECU ▸ POCKET OS   v1.0.1                                                                          ● PORTABLE  "
 "  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  "
-"  overview    SYSTEM    hash    help                                                                                    "
+"  overview    SYSTEM    hash    tools    help                                                                           "
 "                                                                                                                        "
 "  P R O C E S S O R                                                                                                     "
 "  Example 8-Core Desktop Processor                                                                                      "
@@ -41,4 +41,4 @@ expression: s
 "                                                                                                                        "
 "                                                                                                                        "
 "  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  "
-"  1-4 tabs   t theme   c density   ? help   q quit                               data: fixture:hardware-windows-x86_64  "
+"  1-5 tabs   t theme   c density   ? help   q quit                               data: fixture:hardware-windows-x86_64  "

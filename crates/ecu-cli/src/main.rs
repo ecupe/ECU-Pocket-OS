@@ -71,6 +71,8 @@ fn main() -> ExitCode {
         Some(Cmd::Web(a)) => cmd::web::run(&ctx, a),
         Some(Cmd::Version(a)) => cmd::version::run(&ctx, a),
         Some(Cmd::Sec(a)) => cmd::sec::run(&ctx, a),
+        Some(Cmd::Dev(a)) => cmd::dev::run(&ctx, a),
+        Some(Cmd::Files(a)) => cmd::dev::files(&ctx, a),
         Some(planned) => cmd::planned::run(&ctx, planned.name()),
     };
 

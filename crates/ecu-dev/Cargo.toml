@@ -1,0 +1,24 @@
+[package]
+name = "ecu-dev"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+publish.workspace = true
+description = "Offline developer utilities: JSON/XML formatting, regex, encoders, file summaries"
+
+[lints]
+workspace = true
+
+[dependencies]
+base64 = "0.22"
+hex = "0.4.3"
+quick-xml = "0.42"
+regex = "1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+thiserror = "2.0.21"
+
+[dev-dependencies]
+tempfile = "3.27.0"

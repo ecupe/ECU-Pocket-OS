@@ -75,10 +75,10 @@ pub enum Cmd {
     Network(PlannedArgs),
     /// [planned · Phase 7] Home lab: SSH profiles and server shortcuts.
     Home(PlannedArgs),
-    /// [planned · Phase 4] Developer utilities.
-    Dev(PlannedArgs),
-    /// [planned · Phase 4] File utilities.
-    Files(PlannedArgs),
+    /// Developer utilities: JSON, XML, regex, base64/hex/URL encoding.
+    Dev(DevArgs),
+    /// Read-only folder summary: total size, largest files, types.
+    Files(FilesArgs),
     /// [planned · Phase 5] Personal notes.
     Notes(PlannedArgs),
     /// [planned · Phase 8] Encrypted personal storage.
@@ -220,6 +220,111 @@ pub struct HostsArgs {
     #[arg(long)]
     pub all: bool,
     /// Machine-readable JSON output.
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct DevArgs {
+    #[command(subcommand)]
+    pub command: DevCmd,
+}
+
+/// Input for the developer tools: TEXT, --file, or piped stdin.
+#[derive(Debug, Args)]
+pub struct InputArgs {
+    /// Text to process (omit to use --file or piped input).
+    pub text: Option<String>,
+    /// Read the input from a file instead.
+    #[arg(long, short, value_name = "PATH", conflicts_with = "text")]
+    pub file: Option<PathBuf>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum JsonAction {
+    Format,
+    Minify,
+    Validate,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum XmlAction {
+    Format,
+    Validate,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum DevCmd {
+    /// Format, minify or validate JSON (key order is kept).
+    Json {
+        #[arg(value_enum)]
+        action: JsonAction,
+        #[command(flatten)]
+        input: InputArgs,
+        /// Spaces per indent level when formatting.
+        #[arg(long, default_value_t = 2)]
+        indent: usize,
+    },
+    /// Format or validate XML (no external entities are ever fetched).
+    Xml {
+        #[arg(value_enum)]
+        action: XmlAction,
+        #[command(flatten)]
+        input: InputArgs,
+        #[arg(long, default_value_t = 2)]
+        indent: usize,
+    },
+    /// Test a regular expression; exit code 1 when nothing matches.
+    Regex {
+        /// Pattern (Rust regex syntax).
+        pattern: String,
+        #[command(flatten)]
+        input: InputArgs,
+        /// Case-insensitive.
+        #[arg(short = 'i', long)]
+        ignore_case: bool,
+        /// ^ and $ match at line breaks.
+        #[arg(short = 'm', long)]
+        multi_line: bool,
+        /// Stop after N matches (0 = all).
+        #[arg(long, default_value_t = 0)]
+        limit: usize,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Encode as base64, hex or url (percent-encoding).
+    Encode {
+        #[arg(value_parser = parse_codec)]
+        codec: ecu_dev::codec::Codec,
+        #[command(flatten)]
+        input: InputArgs,
+    },
+    /// Decode base64, hex or url (percent-encoding).
+    Decode {
+        #[arg(value_parser = parse_codec)]
+        codec: ecu_dev::codec::Codec,
+        #[command(flatten)]
+        input: InputArgs,
+        /// Write the decoded bytes to a new file (needed for binary data).
+        #[arg(long, value_name = "PATH")]
+        out: Option<PathBuf>,
+        /// Allow --out to overwrite an existing file.
+        #[arg(long)]
+        force: bool,
+    },
+}
+
+fn parse_codec(s: &str) -> Result<ecu_dev::codec::Codec, String> {
+    s.parse()
+}
+
+#[derive(Debug, Args)]
+pub struct FilesArgs {
+    /// Folder to summarise (read-only; links are not followed).
+    pub path: PathBuf,
+    /// How many of the largest files and types to list.
+    #[arg(long, default_value_t = 10)]
+    pub top: usize,
     #[arg(long)]
     pub json: bool,
 }

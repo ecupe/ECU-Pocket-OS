@@ -88,15 +88,15 @@ pub const COMMANDS: &[CommandInfo] = &[
     },
     CommandInfo {
         name: "dev",
-        summary: "Developer utilities: JSON, regex, encoders",
+        summary: "Developer tools: JSON/XML format, regex, base64/hex/URL",
         phase: 4,
-        available: false,
+        available: true,
     },
     CommandInfo {
         name: "files",
-        summary: "File utilities",
+        summary: "Read-only folder summary: size, largest files, types",
         phase: 4,
-        available: false,
+        available: true,
     },
     CommandInfo {
         name: "notes",
