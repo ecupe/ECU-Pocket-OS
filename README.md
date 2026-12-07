@@ -23,11 +23,16 @@ See [docs/compatibility.md](docs/compatibility.md) for what has actually been te
 ## Quick start (from the USB drive)
 
 ```
-Windows        double-click ECU.cmd       → opens in Windows Terminal (falls back to the console)
-macOS          double-click ECU.command   → opens in Terminal.app
-Linux          ./ecu.sh
+Windows        double-click ECU.cmd       → ECU shell in Windows Terminal (falls back to the console)
+macOS          double-click ECU.command   → ECU shell in Terminal.app
+Linux          ./ecu.sh   or   . shell/env.sh   (puts ecu on PATH for that terminal)
 Any browser    open web/index.html
 ```
+
+The **ECU shell** opens the dashboard first. Press `q` to reach an `ECU` prompt where `ecu`
+commands and normal system commands both work (`ecu hash file.iso`, `ecu sec hosts …`,
+`ipconfig`, `ssh`, `git`). Type `ecu` to reopen the dashboard and `exit` to close the window.
+`ecu` is on the PATH of that window only, so nothing on the host changes.
 
 Nothing runs automatically when you insert the drive. No operating system allows that for USB
 drives, and ECU's rules forbid it. One double-click is as close as it gets.

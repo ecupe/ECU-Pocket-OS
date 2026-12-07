@@ -2,11 +2,13 @@
 rem ECU Pocket OS launcher for Windows - MECU Interactive
 rem Runs only when you start it. Picks the binary matching this PC's CPU.
 rem
-rem Double-clicked (no arguments): opens ECU in its own Windows Terminal
-rem window, sized for the dashboard, if Windows Terminal is installed.
-rem Otherwise, or when run with arguments or from inside Windows Terminal,
-rem ECU runs right here in the current console.
-rem Set ECU_NO_WT=1 to always use the current console.
+rem Double-clicked (no arguments): opens the ECU shell in its own Windows
+rem Terminal window, sized for the dashboard: the dashboard first, then an
+rem ECU prompt (ecu on PATH for that window only). Without Windows Terminal,
+rem or with ECU_NO_WT=1, the ECU shell opens in this console instead.
+rem
+rem With arguments (ECU.cmd hash file.iso): runs that one command here.
+rem From inside an existing Windows Terminal: opens the dashboard here.
 rem
 rem No parenthesised blocks around paths: folder names may contain ( ) or &.
 setlocal
@@ -18,21 +20,27 @@ if not exist "%ECU_BIN%" goto missing
 
 if not "%~1"=="" goto inline
 if defined WT_SESSION goto inline
-if defined ECU_NO_WT goto inline
+if defined ECU_NO_WT goto shellhere
 where wt.exe >nul 2>nul
-if errorlevel 1 goto inline
+if errorlevel 1 goto shellhere
 
 rem Window options (-w, --size) must come before the new-tab subcommand and
 rem its options (--title, --tabColor, -d); wt.exe rejects them afterwards.
-rem "%~dp0." avoids a trailing backslash before the closing quote.
-set WT_ARGS=-w new --size 120,36 new-tab --title "ECU Pocket OS" --tabColor "#3DFF8A" -d "%~dp0." "%ECU_BIN%"
+rem "%~dp0." avoids a trailing backslash before the closing quote. The shell
+rem script is given relative to -d, so odd folder names never need quoting.
+set WT_ARGS=-w new --size 120,36 new-tab --title "ECU Pocket OS" --tabColor "#3DFF8A" -d "%~dp0." cmd.exe /k shell\ecu-shell.cmd
 if defined ECU_LAUNCHER_DRYRUN goto dryrun
 wt.exe %WT_ARGS%
-if errorlevel 1 goto inline
+if errorlevel 1 goto shellhere
 exit /b 0
 
 :dryrun
 echo wt.exe %WT_ARGS%
+exit /b 0
+
+:shellhere
+cd /d "%~dp0"
+cmd.exe /k shell\ecu-shell.cmd
 exit /b 0
 
 :inline

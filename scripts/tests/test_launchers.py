@@ -17,14 +17,14 @@ LAUNCHERS = ROOT / "scripts" / "launchers"
 
 class LauncherFiles(unittest.TestCase):
     def test_unix_launchers_have_shebang_and_lf(self):
-        for name in ("ecu.sh", "ECU.command"):
+        for name in ("ecu.sh", "ECU.command", "shell/env.sh"):
             data = (LAUNCHERS / name).read_bytes()
             self.assertTrue(data.startswith(b"#!/bin/sh\n"), name)
             self.assertNotIn(b"\r", data, f"{name} must use LF line endings")
 
     @unittest.skipUnless(shutil.which("sh"), "needs a POSIX sh")
     def test_unix_launchers_parse(self):
-        for name in ("ecu.sh", "ECU.command"):
+        for name in ("ecu.sh", "ECU.command", "shell/env.sh"):
             r = subprocess.run(["sh", "-n", str(LAUNCHERS / name)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, f"{name}: {r.stderr}")
 
@@ -54,6 +54,27 @@ class LauncherFiles(unittest.TestCase):
         for tab_opt in ("--title", "--tabColor", "-d "):
             self.assertIn(tab_opt, tail, f"{tab_opt} belongs to new-tab")
             self.assertNotIn(tab_opt, head)
+        # The new window runs the ECU shell, given relative to -d so that
+        # folder names with spaces, ( ) or & never need quoting.
+        self.assertTrue(tail.endswith("cmd.exe /k shell\\ecu-shell.cmd"), tail)
+
+    def test_ecu_shell_rules(self):
+        text = (LAUNCHERS / "shell" / "ecu-shell.cmd").read_text(encoding="utf-8")
+        lines = [l.strip().lower() for l in text.splitlines()]
+        self.assertNotIn("setlocal", lines, "settings must persist into the interactive prompt")
+        for line in lines:
+            if line.startswith("if "):
+                self.assertNotIn("(", line, f"parenthesised block: {line}")
+        self.assertIn('set "path=%ecu_root%\\bin\\windows-%ecu_arch%;%path%"', lines, "ecu on PATH for this window")
+        self.assertIn("if not defined ecu_shell_no_dashboard ecu.exe dashboard", lines)
+        prompts = [l for l in lines if not l.startswith("rem") and " prompt " in f" {l}"]
+        self.assertEqual(len(prompts), 2, "ECU prompt with colour (Windows Terminal) and without")
+        self.assertTrue(all("ecu" in p for p in prompts), prompts)
+
+    def test_mac_launcher_drops_into_a_shell(self):
+        text = (LAUNCHERS / "ECU.command").read_text(encoding="utf-8")
+        self.assertIn('. "$DIR/shell/env.sh"', text)
+        self.assertIn('exec "${SHELL:-/bin/zsh}" -i', text)
 
 
 class PackageContents(unittest.TestCase):
@@ -92,6 +113,12 @@ class PackageContents(unittest.TestCase):
             info, _ = self.entry(name)
             mode = info.external_attr >> 16
             self.assertTrue(mode & stat.S_IXUSR, f"{name} lost its exec bit (mode {oct(mode)})")
+
+    def test_shell_folder_is_packaged(self):
+        _, shell_cmd = self.entry("ECU/shell/ecu-shell.cmd")
+        self.assertNotIn(b"\n", shell_cmd.replace(b"\r\n", b""), "ecu-shell.cmd must be CRLF")
+        _, env_sh = self.entry("ECU/shell/env.sh")
+        self.assertNotIn(b"\r", env_sh, "env.sh must be LF")
 
     def test_line_endings(self):
         _, cmd = self.entry("ECU/ECU.cmd")

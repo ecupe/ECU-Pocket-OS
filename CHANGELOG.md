@@ -2,6 +2,14 @@
 
 All notable changes to ECU Pocket OS are recorded here ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/)).
 
+## [Unreleased]
+
+### Added
+- **ECU shell.** Double-clicking `ECU.cmd` (Windows) or `ECU.command` (macOS) opens the dashboard,
+  and pressing `q` drops you to an `ECU` prompt instead of closing the window. `ecu` is on the PATH
+  of that window only, and normal system commands work too. `shell/env.sh` does the same for any
+  Linux or macOS terminal (`. shell/env.sh`).
+
 ## [1.0.1] (2026-12-07)
 
 Bug-fix release for the Windows launcher.

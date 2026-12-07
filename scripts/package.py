@@ -131,6 +131,12 @@ def main() -> int:
         (OUT / name).write_bytes(eol.join(raw.replace(b"\r\n", b"\n").split(b"\n")))
     for name in ("ecu.sh", "ECU.command"):
         (OUT / name).chmod(0o755)
+    # ECU shell support files: .cmd with CRLF, everything else LF.
+    (OUT / "shell").mkdir()
+    for src in sorted((ROOT / "scripts" / "launchers" / "shell").iterdir()):
+        eol = b"\r\n" if src.suffix == ".cmd" else b"\n"
+        raw = src.read_bytes().replace(b"\r\n", b"\n").split(b"\n")
+        (OUT / "shell" / src.name).write_bytes(eol.join(raw))
 
     (OUT / "ecu.portable").write_text(
         f"# ECU Pocket OS portable marker — MECU Interactive\n"
@@ -155,10 +161,14 @@ Your digital toolkit. Everywhere.
 
 Nothing on this drive runs by itself. Start it yourself:
 
-  Windows        double-click ECU.cmd       opens in Windows Terminal if installed
-  macOS          double-click ECU.command   opens in Terminal (first time: Control-click > Open)
-  Linux          ./ecu.sh in a terminal     (or "Run in Terminal" from your file manager)
+  Windows        double-click ECU.cmd       ECU shell in Windows Terminal: dashboard, then a prompt
+  macOS          double-click ECU.command   ECU shell in Terminal (first time: Control-click > Open)
+  Linux          ./ecu.sh in a terminal     or  . shell/env.sh  to put ecu on your PATH
   Any browser    open web/index.html        works without installing anything
+
+In the ECU shell, press q in the dashboard to reach the prompt, where `ecu`
+commands and normal system commands both work. Type `ecu` to reopen the
+dashboard and `exit` to close the window.
 
 Builds in this package: {platforms}
 
