@@ -3,9 +3,10 @@
 ECU Pocket OS is designed for your own devices and systems. It is offline-first and user-controlled.
 
 ## What ECU does not do
-- **No network activity.** v0.1.0 contains no networking code, and its dependency tree has no
-  networking crates (sysinfo is built without its `network` feature). There is no telemetry,
-  no update check and no crash reporting.
+- **No network activity unless you opt in.** There is no telemetry, no update check, no crash
+  reporting and no cloud feature, and no HTTP/TLS library is in the dependency tree. The only
+  network feature is `ecu sec hosts`, which sends ICMP echo requests (pings) to a range you name,
+  and it works only after you run `ecu settings set network.enabled true` (default: false).
 - **No automatic execution.** Nothing runs when the drive is inserted. There is no `autorun.inf`,
   installer, service, scheduled task or registry entry.
 - **No elevation.** The Windows executable uses the default `asInvoker` manifest and never asks
@@ -45,6 +46,18 @@ These are created by the OS, not by ECU, and are outside ECU's control:
 - **macOS:** `.DS_Store`, plus `._*` AppleDouble files on exFAT drives. Gatekeeper records a
   quarantine attribute on downloaded files.
 - **Linux:** none known for a terminal program. Desktop environments may record recent files.
+
+## Network tools (opt-in)
+`ecu sec hosts <cidr>` sends one ICMP echo request per address (plus retries) to the range you
+give it and listens for replies. Nothing else is sent.
+- **Off by default.** Requires `network.enabled = true` in `data/config.toml`.
+- **Scope.** Private, CGNAT/Tailscale, link-local and loopback ranges only, unless you pass
+  `--allow-public` for a network you own or are authorized to test. Multicast and reserved space are
+  always refused. At most 65 534 addresses (a /16) per sweep.
+- **No privileges.** No administrator or root rights are used (Windows IcmpSendEcho; unprivileged
+  ICMP sockets on Linux and macOS).
+- **Nothing is stored about your network.** Results go to your terminal only. The log records the
+  prefix length and counts (e.g. `prefix=/24 hosts=254 up=7`), never addresses.
 
 ## Browser dashboard
 `web/index.html` makes no network requests. A Content-Security-Policy restricts it to its own files.

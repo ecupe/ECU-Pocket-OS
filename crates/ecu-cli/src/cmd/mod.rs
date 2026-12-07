@@ -5,6 +5,7 @@ pub mod hash;
 pub mod help;
 pub mod inspect;
 pub mod planned;
+pub mod sec;
 pub mod settings;
 pub mod version;
 pub mod web;

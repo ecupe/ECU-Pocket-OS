@@ -70,7 +70,9 @@ pub fn run(ctx: &Context, command: Option<&str>) -> CmdResult {
         println!("  {flag:<15}{text}");
     }
     println!("\n{}", s.label("exit codes", 0));
-    println!("  0 ok   1 failure or checksum mismatch   2 usage error   3 planned command");
+    println!(
+        "  0 ok   1 failure or checksum mismatch   2 usage error   3 planned   4 disabled or refused"
+    );
     println!(
         "\n{}",
         s.dim("`ecu help <command>` shows details for one command.")

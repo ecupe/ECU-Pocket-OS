@@ -25,11 +25,13 @@ multiple-versions = "allow"
 wildcards = "deny"
 allow-wildcard-paths = true
 deny = [
-    # No networking stacks in v0.1 (see PRIVACY.md).
-    { crate = "reqwest" }, { crate = "hyper" }, { crate = "ureq" }, { crate = "tokio" },
-    { crate = "async-std" }, { crate = "h2" }, { crate = "quinn" }, { crate = "curl" },
-    { crate = "isahc" }, { crate = "attohttpc" }, { crate = "surf" }, { crate = "socket2" },
-    { crate = "rustls" }, { crate = "native-tls" }, { crate = "openssl" }, { crate = "tungstenite" },
+    # tokio and socket2 are allowed for ecu-sec's opt-in ICMP sweep (DECISIONS.md D8).
+    # Everything that can talk HTTP/TLS or reach the internet on its own stays banned:
+    # ECU has no telemetry, updates or cloud features (see PRIVACY.md).
+    { crate = "reqwest" }, { crate = "hyper" }, { crate = "ureq" }, { crate = "async-std" },
+    { crate = "h2" }, { crate = "quinn" }, { crate = "curl" }, { crate = "isahc" },
+    { crate = "attohttpc" }, { crate = "surf" }, { crate = "rustls" }, { crate = "native-tls" },
+    { crate = "openssl" }, { crate = "tungstenite" },
 ]
 
 [sources]

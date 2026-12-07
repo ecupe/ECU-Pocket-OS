@@ -25,6 +25,7 @@ A cell changes only with evidence: a test log, a CI run, or a manual check recor
 | Temperatures | usually not exposed without admin | ✓ where `/sys` exposes sensors | limited | ✗ |
 | File checksums | SHA-256/512, BLAKE3 | same | same | SHA-256 |
 | Settings on drive | ✓ | ✓ | ✓ | ✗ (stores nothing) |
+| `ecu sec hosts` (opt-in ICMP) | ✓ IcmpSendEcho, no admin (verified 2026-12-06) | ✓ if `net.ipv4.ping_group_range` includes the user (default on Ubuntu/Debian/Fedora) | ✓ unprivileged ICMP sockets | ✗ |
 
 ## Evidence log
 

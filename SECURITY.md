@@ -7,8 +7,13 @@ director, and do not open public issues for security problems.
 ## Design principles
 - Least privilege: there is no elevation, and every operation works as a standard user.
 - Read-only by default: hardware diagnostics only read, and hashing never modifies files.
-- No network code in v0.1.0. Future network features (Phase 7) must be user-initiated, use only
-  destinations the user chose, and be documented here first.
+- Network features are opt-in (`network.enabled`, default false), user-initiated and limited to
+  destinations the user names. `ecu sec hosts` enforces its range policy inside `ecu-sec` itself,
+  before any packet is sent: private/CGNAT/link-local/loopback by default, public only with
+  `--allow-public`, multicast/reserved never, max a /16, max 256 probes in flight.
+- `unsafe` is denied workspace-wide. The single exception is `crates/ecu-sec/src/sys/win.rs`,
+  which wraps three iphlpapi calls (IcmpCreateFile, IcmpSendEcho, IcmpCloseHandle) with a
+  documented SAFETY argument for each block.
 - No proprietary cryptography: the vault (Phase 8) will use established, audited libraries only.
 - No firmware writing without a separate, device-specific, explicit authorization flow (Embedded module).
 - Destructive tooling is fenced. `scripts/export_to_usb.py`:

@@ -14,7 +14,16 @@
    └──────────┘ │ logging│ └────────────┘ │ (std only)   │
                 │ catalog│                └──────────────┘
                 └────────┘
+                     ▲
+              ┌──────┴──────┐
+              │   ecu-sec   │  opt-in: tokio ICMP sweep, CIDR + range policy
+              │  (tokio,    │  Windows: IcmpSendEcho (only unsafe module)
+              │   socket2)  │  Unix: unprivileged ICMP datagram sockets
+              └─────────────┘
 ```
+
+`ecu-cli` depends on `ecu-sec` and checks `network.enabled` before calling it.
+`ecu-sec` applies the range policy before sending anything.
 
 **Startup** (`ecu-cli/src/context.rs`):
 1. Detect the platform.

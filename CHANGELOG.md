@@ -2,6 +2,23 @@
 
 All notable changes to ECU Pocket OS are recorded here ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/)).
 
+## [Unreleased]
+
+### Added
+- `ecu-sec` crate and `ecu sec hosts <cidr>`: an opt-in asynchronous ICMP ping sweep (tokio)
+  with bounded concurrency, per-attempt timeout, retries, progress and `--json` output.
+  No admin or root rights are needed: Windows IcmpSendEcho, unprivileged ICMP sockets on Linux
+  and macOS.
+- `network.enabled` setting (default `false`). Network commands refuse to run until it is set.
+- Range policy: private, CGNAT/Tailscale, link-local and loopback ranges by default. Public ranges
+  only with `--allow-public`. Multicast and reserved space are never swept. At most a /16.
+- Exit code 4: disabled by settings or refused by policy.
+
+### Changed
+- `unsafe_code` lint is now `deny` (was `forbid`). The only exception is the Windows ICMP FFI
+  module in ecu-sec.
+- `deny.toml` allows tokio and socket2. HTTP and TLS stacks remain banned.
+
 ## [0.1.0] Developer Alpha (2026-12-06)
 
 ### Added

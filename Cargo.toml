@@ -6,6 +6,7 @@ members = [
     "crates/ecu-hardware",
     "crates/ecu-tui",
     "crates/ecu-cli",
+    "crates/ecu-sec",
 ]
 
 [workspace.package]
@@ -17,7 +18,9 @@ license-file = "LICENSE"
 publish = false
 
 [workspace.lints.rust]
-unsafe_code = "forbid"
+# `deny`, not `forbid`: ecu-sec needs one audited `#[allow(unsafe_code)]` module
+# for the Windows ICMP API (see DECISIONS.md D8). Everything else stays safe.
+unsafe_code = "deny"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }

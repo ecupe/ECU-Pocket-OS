@@ -64,6 +64,14 @@ str_enum!(
     LogLevel { Off => "off", Error => "error", Warn => "warn", Info => "info", Debug => "debug" } default Info
 );
 
+/// `[network]` settings. Network features are opt-in: nothing in ECU sends
+/// a packet unless `enabled` is true *and* the user runs a network command.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct NetworkSettings {
+    pub enabled: bool,
+}
+
 /// All user settings.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -74,6 +82,8 @@ pub struct Config {
     pub layout: LayoutMode,
     pub hash_algorithm: Algorithm,
     pub log_level: LogLevel,
+    /// Serialized as a `[network]` table, so it must stay the last field.
+    pub network: NetworkSettings,
 }
 
 impl Default for Config {
@@ -85,6 +95,7 @@ impl Default for Config {
             layout: LayoutMode::Auto,
             hash_algorithm: Algorithm::Sha256,
             log_level: LogLevel::Info,
+            network: NetworkSettings::default(),
         }
     }
 }
@@ -98,6 +109,10 @@ pub fn settings_catalogue() -> Vec<(&'static str, String)> {
         ("layout", LayoutMode::expected()),
         ("hash_algorithm", "sha256 | sha512 | blake3".into()),
         ("log_level", LogLevel::expected()),
+        (
+            "network.enabled",
+            "true | false (opt-in; default false)".into(),
+        ),
     ]
 }
 
@@ -113,7 +128,11 @@ impl Config {
             path: origin.to_path_buf(),
             message: e.to_string(),
         })?;
-        let known: Vec<&str> = settings_catalogue().iter().map(|(k, _)| *k).collect();
+        // Top-level names: `network.enabled` contributes the `network` table.
+        let known: Vec<&str> = settings_catalogue()
+            .iter()
+            .map(|(k, _)| k.split('.').next().unwrap_or(k))
+            .collect();
         let warnings = table
             .keys()
             .filter(|k| !known.contains(&k.as_str()))
@@ -141,6 +160,7 @@ impl Config {
             "layout" => self.layout.to_string(),
             "hash_algorithm" => self.hash_algorithm.to_string(),
             "log_level" => self.log_level.to_string(),
+            "network.enabled" => self.network.enabled.to_string(),
             other => return Err(CoreError::UnknownSetting(other.into())),
         })
     }
@@ -163,11 +183,11 @@ impl Config {
                     .map_err(|_| bad("sha256 | sha512 | blake3".into()))?
             }
             "animations" => {
-                self.animations = match value.trim().to_ascii_lowercase().as_str() {
-                    "true" | "on" | "yes" | "1" => true,
-                    "false" | "off" | "no" | "0" => false,
-                    _ => return Err(bad("true | false".into())),
-                }
+                self.animations = parse_bool(value).ok_or_else(|| bad("true | false".into()))?
+            }
+            "network.enabled" => {
+                self.network.enabled =
+                    parse_bool(value).ok_or_else(|| bad("true | false".into()))?
             }
             other => return Err(CoreError::UnknownSetting(other.into())),
         }
@@ -194,6 +214,14 @@ impl Config {
         drop(f);
         fs::rename(&tmp, path).map_err(|e| CoreError::io(path, e))?;
         Ok(())
+    }
+}
+
+fn parse_bool(value: &str) -> Option<bool> {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "true" | "on" | "yes" | "1" => Some(true),
+        "false" | "off" | "no" | "0" => Some(false),
+        _ => None,
     }
 }
 
@@ -344,6 +372,34 @@ mod tests {
             .map(|e| e.unwrap().file_name().into_string().unwrap())
             .collect();
         assert_eq!(names, vec!["config.toml"]);
+    }
+
+    #[test]
+    fn network_is_opt_in_and_round_trips() {
+        let c = Config::default();
+        assert!(!c.network.enabled, "network features are off by default");
+        let text = c.to_toml();
+        assert!(text.contains("[network]"), "{text}");
+        assert!(text.contains("enabled = false"));
+
+        let mut c = c;
+        c.set("network.enabled", "on").unwrap();
+        assert_eq!(c.get("network.enabled").unwrap(), "true");
+        let (back, warnings) = Config::parse(&c.to_toml(), Path::new("x")).unwrap();
+        assert!(back.network.enabled);
+        assert!(warnings.is_empty(), "{warnings:?}");
+        assert!(matches!(
+            c.set("network.enabled", "maybe"),
+            Err(CoreError::InvalidValue { .. })
+        ));
+    }
+
+    #[test]
+    fn unknown_network_keys_are_errors_not_silently_enabled() {
+        // A typo such as `enable = true` must not look like it enabled anything.
+        assert!(Config::parse("[network]\nenable = true\n", Path::new("x")).is_err());
+        let (c, w) = Config::parse("[network]\nenabled = true\n", Path::new("x")).unwrap();
+        assert!(c.network.enabled && w.is_empty());
     }
 
     #[test]

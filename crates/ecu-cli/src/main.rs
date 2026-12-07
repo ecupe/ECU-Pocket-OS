@@ -24,6 +24,8 @@ pub mod exit {
     pub const USAGE: u8 = 2;
     /// Command is planned for a later phase.
     pub const PLANNED: u8 = 3;
+    /// Disabled by settings or refused by policy (e.g. network opt-in, range).
+    pub const REFUSED: u8 = 4;
 }
 
 /// Short, path-free category for an error, for the log file.
@@ -68,6 +70,7 @@ fn main() -> ExitCode {
         Some(Cmd::Settings(a)) => cmd::settings::run(&ctx, a),
         Some(Cmd::Web(a)) => cmd::web::run(&ctx, a),
         Some(Cmd::Version(a)) => cmd::version::run(&ctx, a),
+        Some(Cmd::Sec(a)) => cmd::sec::run(&ctx, a),
         Some(planned) => cmd::planned::run(&ctx, planned.name()),
     };
 

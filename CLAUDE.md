@@ -10,8 +10,10 @@ Never add code that does any of the following:
   background, persists itself, or hides processes;
 - escalates privileges, requests admin or elevation, bypasses OS restrictions, or disables security
   software;
-- collects credentials, transmits data, or performs network discovery. There is no network code in
-  v0.1. Future network features must be explicitly user-initiated, against user-chosen destinations;
+- collects credentials or transmits data (no telemetry, updates or cloud calls). Network code lives only
+  in `ecu-sec`, is **opt-in** (`network.enabled`, default false), runs only when the user starts a command,
+  and only against destinations the user names. Discovery is limited to private/CGNAT/link-local/loopback
+  ranges unless the user passes `--allow-public`; multicast/reserved space is never swept; max a /16;
 - writes to the host. ECU writes only inside the resolved portable home (`<home>/data`), and nothing
   in ephemeral mode;
 - formats, partitions or writes to disks or firmware.
@@ -44,6 +46,8 @@ python scripts/package.py
 - `ecu-tui`: the intro (a pure function of time) and the dashboard (`app.rs` holds state, `ui.rs`
   draws).
 - `ecu-cli`: the clap tree in `cli.rs`, one file per command in `cmd/`.
+- `ecu-sec`: opt-in network tools (tokio ICMP sweep, CIDR and range policy). `src/sys/win.rs` is the
+  only module allowed `unsafe` (Windows IcmpSendEcho FFI); keep every other crate free of `unsafe`.
 
 ## Conventions
 

@@ -10,7 +10,7 @@ ECU Pocket OS is a portable, offline-first toolkit that lives on a USB drive.
 You plug the drive in, start ECU yourself, and get a polished terminal
 dashboard: read-only hardware information, file checksums, and an offline
 browser dashboard. It needs **no administrator rights**, makes **no network
-connections**, and writes only to its own folder on the drive.
+connections unless you opt in** (`network.enabled`), and writes only to its own folder on the drive.
 
 | Mode | What it is | Status |
 |---|---|---|
@@ -41,6 +41,8 @@ ecu hash <file> [--algo sha256|sha512|blake3] [--verify <digest>]
 ecu doctor [--json]     environment health check (read-only)
 ecu settings [show|path|get|set]
 ecu web [--open]        locate / open the offline browser dashboard
+ecu sec hosts <cidr>    opt-in ICMP host discovery on your own network
+                        (first: ecu settings set network.enabled true)
 ecu version [--json]
 ```
 
@@ -74,6 +76,7 @@ For details, cross-compilation and copying to a drive, see
 | `crates/ecu-hardware` | Read-only hardware snapshot (sysinfo) and test fixtures |
 | `crates/ecu-tui` | Brand intro and dashboard (Ratatui) |
 | `crates/ecu-cli` | The `ecu` binary |
+| `crates/ecu-sec` | Opt-in network tools: tokio ICMP sweep, CIDR and range policy |
 | `web/` | Offline browser dashboard |
 | `assets/branding/` | MECU INTERACTIVE logo, terminal renditions, palette |
 | `scripts/` | Packaging, USB export, license notices |

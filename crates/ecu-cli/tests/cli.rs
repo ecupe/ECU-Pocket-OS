@@ -254,3 +254,127 @@ fn failed_command_does_not_log_paths() {
         "path leaked into log: {log}"
     );
 }
+
+// ------------------------------------------------------------------ ecu sec
+
+fn enable_network(home: &TempDir) {
+    ecu(home)
+        .args(["settings", "set", "network.enabled", "true"])
+        .assert()
+        .success();
+}
+
+#[test]
+fn sec_hosts_is_opt_in() {
+    let home = TempDir::new().unwrap();
+    ecu(&home)
+        .args(["sec", "hosts", "192.168.1.0/24"])
+        .assert()
+        .code(4)
+        .stderr(predicate::str::contains("network features are disabled"))
+        .stderr(predicate::str::contains(
+            "ecu settings set network.enabled true",
+        ));
+}
+
+#[test]
+fn sec_hosts_policy_refusals_send_nothing() {
+    let home = TempDir::new().unwrap();
+    enable_network(&home);
+    for (range, why) in [
+        ("8.8.8.0/30", "public range"),
+        ("10.0.0.0/8", "the limit is 65534"),
+        ("224.0.0.0/30", "never swept"),
+    ] {
+        ecu(&home)
+            .args(["sec", "hosts", range])
+            .assert()
+            .code(4)
+            .stderr(predicate::str::contains(why));
+    }
+    // Reserved space stays refused even with --allow-public.
+    ecu(&home)
+        .args(["sec", "hosts", "224.0.0.0/30", "--allow-public"])
+        .assert()
+        .code(4);
+}
+
+#[test]
+fn sec_hosts_usage_errors() {
+    let home = TempDir::new().unwrap();
+    enable_network(&home);
+    ecu(&home)
+        .args(["sec", "hosts", "not-a-range"])
+        .assert()
+        .code(2);
+    ecu(&home)
+        .args(["sec", "hosts", "fe80::/64"])
+        .assert()
+        .code(2)
+        .stderr(predicate::str::contains("IPv6"));
+    ecu(&home)
+        .args(["sec", "hosts", "10.0.0.0/30", "--concurrency", "0"])
+        .assert()
+        .code(2);
+    ecu(&home)
+        .args(["sec", "hosts", "10.0.0.0/30", "--retries", "9"])
+        .assert()
+        .code(2);
+}
+
+/// Real ICMP to loopback. Some Linux hosts disable unprivileged ICMP
+/// (`net.ipv4.ping_group_range`); ECU must then fail clearly, never escalate.
+#[test]
+fn sec_hosts_loopback_live() {
+    let home = TempDir::new().unwrap();
+    enable_network(&home);
+    let out = ecu(&home)
+        .args([
+            "sec",
+            "hosts",
+            "127.0.0.1/32",
+            "--json",
+            "--timeout-ms",
+            "2000",
+        ])
+        .output()
+        .unwrap();
+    match out.status.code() {
+        Some(0) => {
+            let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+            assert_eq!(v["class"], "loopback");
+            assert_eq!(v["hosts_scanned"], 1);
+            assert_eq!(v["responded"], 1, "loopback should answer: {v}");
+            assert_eq!(v["results"][0]["ip"], "127.0.0.1");
+        }
+        Some(1) => {
+            let err = String::from_utf8_lossy(&out.stderr);
+            assert!(
+                err.contains("ICMP is unavailable"),
+                "unexpected failure: {err}"
+            );
+        }
+        other => panic!(
+            "unexpected exit {other:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        ),
+    }
+    // The log never records addresses.
+    let log = std::fs::read_to_string(home.path().join("data/logs/ecu.log")).unwrap_or_default();
+    assert!(!log.contains("127.0.0.1"), "address leaked into log: {log}");
+}
+
+#[test]
+fn settings_lists_network_opt_in() {
+    let home = TempDir::new().unwrap();
+    ecu(&home)
+        .args(["settings", "get", "network.enabled"])
+        .assert()
+        .success()
+        .stdout("false\n");
+    ecu(&home)
+        .args(["settings"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("network.enabled"));
+}

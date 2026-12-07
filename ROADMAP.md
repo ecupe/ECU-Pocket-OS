@@ -9,7 +9,7 @@
 | 4 | File and developer utilities (`ecu hash` ✅; `dev`, `files`) | 🟡 hash done |
 | 5 | Universal offline browser dashboard (`notes`, knowledge base) | 🟡 dashboard v1 done |
 | 6 | Cross-platform compilation (CI matrix) | 🟡 CI configured; hardware testing pending |
-| 7 | Home lab integration (`home`, `network`) | ⏳ |
+| 7 | Home lab integration (`home`, `network`; `sec hosts` ✅) | 🟡 opt-in ICMP host discovery done |
 | 8 | Optional encrypted storage (`vault`), audited crypto only | ⏳ |
 | 9 | Optional offline AI (`ai`): llama.cpp evaluation | ⏳ |
 | 10 | Bootable environment, tested in VMs before any physical install | ⏳ |

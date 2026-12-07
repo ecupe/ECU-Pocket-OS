@@ -47,3 +47,20 @@ platform risk. The header shows a live indicator and the home mode instead.
 ### D7: Browser dashboard uses classic scripts, not ES modules (2026-12-06)
 Chromium blocks module scripts loaded from `file://`. No build step and no CDN; a CSP meta tag
 enforces `default-src 'self'`. No `localStorage` by default, because it would leave data on the host.
+
+### D8: ecu-sec — opt-in ICMP host discovery on tokio (2026-12-06)
+Requested by the project director, superseding the v0.1 "no network discovery" rule with an opt-in one.
+- **Opt-in.** `network.enabled` (default false) gates every network command. A misspelt key under
+  `[network]` is a config error, so a typo can never look like it enabled anything.
+- **No privileges.** Raw ICMP sockets need admin/root, which ECU never uses. Windows has no unprivileged
+  ICMP sockets, so it uses the IcmpSendEcho API through Microsoft's `windows` crate (already a
+  dependency via sysinfo). Linux and macOS use unprivileged ICMP datagram sockets (`socket2` +
+  tokio). `surge-ping` was rejected because it falls back to raw sockets on Windows; `winping` because
+  it is unmaintained and depends on a forked winapi.
+- **`unsafe_code` relaxed from `forbid` to `deny`.** One module (`ecu-sec/src/sys/win.rs`) carries
+  `#[allow(unsafe_code)]` for the FFI calls.
+- **Scope policy lives in the library.** No front end can bypass it: private/CGNAT/link-local/loopback
+  by default, public only with `--allow-public`, reserved/multicast never, max a /16.
+- **tokio** (rt, time, sync, net, macros) is used only in ecu-sec. The CLI stays synchronous and calls
+  `sweep_blocking`, which builds a private runtime per sweep.
+- **IPv6** sweeps are out of scope: a /64 cannot be enumerated.

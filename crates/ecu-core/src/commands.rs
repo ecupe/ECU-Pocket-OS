@@ -63,6 +63,12 @@ pub const COMMANDS: &[CommandInfo] = &[
         available: true,
     },
     CommandInfo {
+        name: "sec",
+        summary: "Opt-in tools for networks you own: ICMP host discovery",
+        phase: 7,
+        available: true,
+    },
+    CommandInfo {
         name: "version",
         summary: "Print version information",
         phase: 1,

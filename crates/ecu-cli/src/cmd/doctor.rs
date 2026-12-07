@@ -237,8 +237,21 @@ fn gather(ctx: &Context) -> Vec<Check> {
     out.push(check(
         "privacy",
         Status::Ok,
-        "no network code, no telemetry, no elevation, no host writes",
+        "no telemetry, no elevation, no host writes",
     ));
+    out.push(if ctx.config.config.network.enabled {
+        check(
+            "network",
+            Status::Ok,
+            "enabled: only `ecu sec` sends packets, and only when you run it",
+        )
+    } else {
+        check(
+            "network",
+            Status::Ok,
+            "disabled (opt-in: ecu settings set network.enabled true)",
+        )
+    });
     out
 }
 

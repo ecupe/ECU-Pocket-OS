@@ -68,6 +68,8 @@ pub enum Cmd {
     Web(WebArgs),
     /// Print version information.
     Version(JsonArgs),
+    /// Opt-in tools for networks you own (requires `network.enabled = true`).
+    Sec(SecArgs),
 
     /// [planned · Phase 7] Connectivity, DNS and latency checks.
     Network(PlannedArgs),
@@ -97,6 +99,7 @@ impl Cmd {
             Cmd::Settings(_) => "settings",
             Cmd::Web(_) => "web",
             Cmd::Version(_) => "version",
+            Cmd::Sec(_) => "sec",
             Cmd::Network(_) => "network",
             Cmd::Home(_) => "home",
             Cmd::Dev(_) => "dev",
@@ -175,6 +178,47 @@ pub enum SettingsAction {
     Get { key: String },
     /// Change one setting and save it to the portable drive.
     Set { key: String, value: String },
+}
+
+#[derive(Debug, Args)]
+pub struct SecArgs {
+    #[command(subcommand)]
+    pub command: SecCmd,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum SecCmd {
+    /// Find hosts that answer ICMP echo (ping) in an IPv4 range.
+    ///
+    /// Opt-in: requires `ecu settings set network.enabled true`. Private,
+    /// CGNAT/Tailscale, link-local and loopback ranges are allowed; public
+    /// ranges need --allow-public; multicast and reserved space are refused.
+    /// At most a /16. No administrator rights are used.
+    Hosts(HostsArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct HostsArgs {
+    /// IPv4 range, e.g. 192.168.1.0/24 (a bare address means /32).
+    pub cidr: String,
+    /// Wait per attempt, in milliseconds (50–10000).
+    #[arg(long, default_value_t = 1000, value_name = "MS")]
+    pub timeout_ms: u64,
+    /// Probes in flight at once (1–256).
+    #[arg(long, default_value_t = 64, value_name = "N")]
+    pub concurrency: usize,
+    /// Extra attempts for hosts that do not answer (0–3).
+    #[arg(long, default_value_t = 1, value_name = "N")]
+    pub retries: u8,
+    /// Allow a public range. Only for networks you own or are authorized to test.
+    #[arg(long)]
+    pub allow_public: bool,
+    /// List hosts that did not reply too.
+    #[arg(long)]
+    pub all: bool,
+    /// Machine-readable JSON output.
+    #[arg(long)]
+    pub json: bool,
 }
 
 #[derive(Debug, Args)]
